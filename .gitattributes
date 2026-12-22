@@ -1,0 +1,12 @@
+# Keep scripts and source in LF on every PC.
+*.luau text eol=lf
+*.sh text eol=lf
+*.mjs text eol=lf
+*.md text eol=lf
+*.txt text eol=lf
+# Roblox place file is binary.
+*.rbxl binary
+*.rbxlx binary
+# Images are binary.
+*.jpg binary
+*.png binary

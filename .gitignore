@@ -1,0 +1,24 @@
+# Roblox Studio lock and temporary files
+*.lock
+
+# Test run outputs and temporary logs
+tools/*-out.txt
+*.log
+
+# Local-only files and credentials
+.env
+.env.*
+*.secret
+*.token
+*.pem
+*.key
+credentials.json
+secrets.json
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+node_modules/
