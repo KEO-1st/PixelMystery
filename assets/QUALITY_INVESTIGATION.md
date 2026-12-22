@@ -1,7 +1,15 @@
 # Lobby island artwork: quality investigation (2026-12-22)
 
-Status: **investigation only**. Nothing was approved, extracted, processed, uploaded or linked.
-The sheet map, pipeline defaults, originals, map and gameplay are unchanged.
+Status: **approved and integrated (2026-12-22)**. The user approved 1.5x targets for all 64
+items, 2x for hero items (18 items: great/major sakura and trees, fountain, arch, bridge,
+notice board, crane, major cliff pieces, big rock, large dock structures), adaptive palette 48,
+0.16 studs/px, and the area + unsharp 0.9 + gated shadow + adaptive CIELAB chain. That chain is
+now the reusable pipeline default in `tools/assets/pixel.mjs` / `SOFT_SPRITE_DEFAULTS`, and
+`assets/sheetmaps/lobby_island.json` stores the approved per-item targets (`scale`/`hero`).
+The findings below are the historical investigation record (Phase 1-relative numbers); canonical
+previews are regenerated with `node tools/asset-pipeline.mjs preview lobby_island`.
+Nothing has been extracted, approved, processed, uploaded or linked yet, and the original
+artwork, map and gameplay are unchanged.
 
 Question: the Phase 1 previews look lower quality than the artwork sheet. Where does the loss
 come from, and which conversion keeps the artwork beautiful at game size?
@@ -165,9 +173,13 @@ difference is small; at 2x it is noticeable.
 
 ## Tools added
 
-- `tools/assets/lab.mjs`: alternative downscalers (`resizeDominant`, `resizeMedoid`,
-  `resizeHybrid`, `resizeAreaSharp`), gated shadow (`processAlphaGated`), adaptive palette
-  (`buildPaletteAdaptive`, `quantizeColorsLab`), `convertLab`, `measureAgainstSource`, render
-  helpers.
+- Investigation stage: `tools/assets/lab.mjs` held the experiments above. After approval, the
+  production implementations moved to `tools/assets/pixel.mjs` (`sharpenImage`,
+  `resizeAreaSharp`, `processAlphaGated`, `buildPaletteAdaptive`, `quantizeColorsLab`,
+  `srgbToLab`) and `lab.mjs` delegates to them; the lab keeps only the experiment-only
+  downscalers (`resizeDominant`, `resizeMedoid`, `resizeHybrid`), `convertLab`,
+  `measureAgainstSource` and render helpers.
 - `tools/asset-quality-lab.mjs`: `stats`, `stats2`, `compare`, `closeups`, `methods`, `candidates`,
   `sheets`, `deliver`. Read-only for source artwork; writes only to the git-ignored preview folder.
+  It divides the approved sheet-map targets back to Phase 1 targets so the historical numbers
+  above remain reproducible.

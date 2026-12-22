@@ -171,8 +171,17 @@ export function describeAsset(category, imageFull, meta) {
     if (meta.paletteColors !== undefined && !(Number.isInteger(meta.paletteColors) && meta.paletteColors > 0)) {
       return { problem: "metadata paletteColors must be a positive whole number (32, 48 or 64 recommended)." };
     }
-    if (meta.shadowMode !== undefined && !["smart", "keep", "hard"].includes(meta.shadowMode)) {
-      return { problem: "metadata shadowMode must be \"smart\", \"keep\" or \"hard\"." };
+    if (meta.shadowMode !== undefined && !["gated", "smart", "keep", "hard"].includes(meta.shadowMode)) {
+      return { problem: "metadata shadowMode must be \"gated\", \"smart\", \"keep\" or \"hard\"." };
+    }
+    if (meta.paletteMethod !== undefined && !["adaptive", "median"].includes(meta.paletteMethod)) {
+      return { problem: "metadata paletteMethod must be \"adaptive\" or \"median\"." };
+    }
+    if (meta.sharpen !== undefined && !(Number.isFinite(meta.sharpen) && meta.sharpen >= 0)) {
+      return { problem: "metadata sharpen must be a number >= 0 (0.9 is the approved soft-sprite value)." };
+    }
+    if (meta.sharpenThreshold !== undefined && !(Number.isFinite(meta.sharpenThreshold) && meta.sharpenThreshold >= 0)) {
+      return { problem: "metadata sharpenThreshold must be a number >= 0." };
     }
     if (meta.fit !== undefined && !["contain", "fill"].includes(meta.fit)) {
       return { problem: "metadata fit must be \"contain\" or \"fill\"." };
@@ -237,7 +246,7 @@ export function inspectImage(imageFull, desc) {
       if (img.width < tw * 2 || img.height < th * 2) {
         warnings.push(`Source ${img.width}x${img.height} is less than 2x the target ${tw}x${th}; details may be lost.`);
       }
-      if ((desc.meta.shadowMode || SOFT_SPRITE_DEFAULTS.shadowMode) === "smart" && info.transparentPixels === 0) {
+      if (["smart", "gated"].includes(desc.meta.shadowMode || SOFT_SPRITE_DEFAULTS.shadowMode) && info.transparentPixels === 0) {
         warnings.push("Image has no transparent pixels, so there is no alpha to treat as shadow.");
       }
     } else if (info.colors > Math.max(64, tw * th)) {
@@ -420,9 +429,17 @@ function processOne(root, manifest, category, imageFull, desc, output) {
   let result;
   let softInfo = null;
   if (SOFT_SPRITE_CATEGORIES.includes(desc.category)) {
-    // New soft sprite model: area downscale -> smart shadows -> palette reduction.
+    // Approved soft sprite model: area downscale + unsharp -> gated shadow -> adaptive palette.
+    // Per-asset sidecar fields (shadowMode "smart", paletteMethod "median", sharpen 0, ...)
+    // still override the defaults in rules.mjs.
     const opts = { ...SOFT_SPRITE_DEFAULTS, ...desc.meta };
-    const fitted = prepareSpriteArea(img, tw, th, { fit: opts.fit, align: opts.align, crop: opts.fit !== "fill" && desc.meta.crop === true });
+    const fitted = prepareSpriteArea(img, tw, th, {
+      fit: opts.fit,
+      align: opts.align,
+      crop: opts.fit !== "fill" && desc.meta.crop === true,
+      sharpen: opts.sharpen,
+      sharpenThreshold: opts.sharpenThreshold,
+    });
     const alpha = processAlpha(fitted.image, {
       mode: opts.shadowMode,
       threshold,
@@ -430,20 +447,26 @@ function processOne(root, manifest, category, imageFull, desc, output) {
       shadowTint: opts.shadowTint,
       shadowColor: opts.shadowColor,
       shadowBands: opts.shadowBands,
+      shadowGap: opts.shadowGap,
+      opaqueCut: opts.opaqueCut,
     });
     let finalImage = alpha.image;
     let colorsAfter = countColors(finalImage);
     let paletteColors = null;
     if (opts.paletteColors) {
-      const q = quantizeColors(finalImage, opts.paletteColors);
+      const q = quantizeColors(finalImage, opts.paletteColors, { paletteMethod: opts.paletteMethod, paletteWeightGamma: opts.paletteWeightGamma });
       finalImage = q.image;
       colorsAfter = q.colorsAfter;
       paletteColors = opts.paletteColors;
     }
-    result = { image: finalImage, method: `${fitted.method}+${opts.shadowMode}-shadow${paletteColors ? `+palette${paletteColors}` : ""}` };
+    const paletteTag = paletteColors ? (opts.paletteMethod === "adaptive" ? `+adaptive${paletteColors}` : `+palette${paletteColors}`) : "";
+    result = { image: finalImage, method: `${fitted.method}+${opts.shadowMode}-shadow${paletteTag}` };
     softInfo = {
       paletteColors,
+      paletteMethod: opts.paletteMethod,
       colorsAfter,
+      sharpen: opts.sharpen ?? null,
+      sharpenThreshold: opts.sharpenThreshold ?? null,
       shadowMode: opts.shadowMode,
       shadowPixels: alpha.stats.shadowPixels,
       bandedPixels: alpha.stats.bandedPixels,

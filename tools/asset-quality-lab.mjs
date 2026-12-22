@@ -1,4 +1,8 @@
-// Quality investigation CLI for the lobby island sheet (read-only for artwork).
+// Quality investigation CLI for the lobby island sheet (read-only for artwork). Archived
+// investigation tooling: the approved chain (area+unsharp, gated shadow, adaptive palette 48,
+// 1.5x/2x targets) now lives in the pipeline (tools/assets/pixel.mjs). Canonical user previews
+// come from `node tools/asset-pipeline.mjs preview lobby_island`; this lab only reproduces
+// the original Phase 1-relative measurements recorded in assets/QUALITY_INVESTIGATION.md.
 // Usage:
 //   node tools/asset-quality-lab.mjs stats
 //   node tools/asset-quality-lab.mjs compare
@@ -30,6 +34,11 @@ function loadAll() {
     console.error("Cannot load sheet map:", loaded.problems);
     process.exit(1);
   }
+  // Archived investigation: its variants are expressed relative to the Phase 1 targets.
+  // The sheet map now stores the approved targets (Phase 1 target * scale, 1.5x or 2x for
+  // heroes), so divide the scale back out to reproduce the original measurements.
+  loaded.map.items = loaded.map.items.map((item) =>
+    item.scale ? { ...item, approvedTarget: item.target, target: [Math.round(item.target[0] / item.scale), Math.round(item.target[1] / item.scale)] } : item);
   return loaded;
 }
 

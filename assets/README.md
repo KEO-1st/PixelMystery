@@ -177,19 +177,26 @@ sampling. The old categories (`floors`, `architecture`, `props`) keep their old 
 has an explicit target size in art pixels (chosen per asset, so its in-world size is right). The
 pipeline never divides every source by a fixed number. The sheet map holds the target size.
 
-**Soft sprite conversion:**
+**Soft sprite conversion** (approved chain, defaults in `tools/assets/rules.mjs`
+`SOFT_SPRITE_DEFAULTS`; implementations in `tools/assets/pixel.mjs`):
 
 1. Crop the item from the sheet (exact crop box from the sheet map).
-2. Area-average downscale to the target size (`fit: contain` keeps the aspect and aligns the sprite
-   bottom-center; `fit: fill` stretches to the exact target, used for 2:1 isometric tiles).
-3. Smart shadow handling (`shadowMode: smart`): semi-transparent dark pixels are treated as soft
-   shadows. They keep a shadow shape: the color is tinted toward `shadowColor` and the alpha is
-   snapped to a few bands (`shadowBands`, default 0/80/144/255, never fully opaque). Light
-   semi-transparent pixels (glow, water highlight) use the normal alpha threshold. `hard` removes
-   all semi-transparent pixels (old behavior); `keep` leaves alpha unchanged.
-4. Palette reduction (median cut, no dithering) to `paletteColors`. The preview shows 32, 48 and
-   64 colors so the final palette can be chosen before processing.
-5. Outputs: 1x art PNG, 4x nearest-neighbor Roblox copy, manifest entry, Luau map entry under
+2. Area-average downscale to the target size, then an unsharp mask (`sharpen: 0.9`,
+   `sharpenThreshold: 3`) for crisp edges with clean flats (`fit: contain` keeps the aspect and
+   aligns the sprite bottom-center; `fit: fill` stretches to the exact target, used for 2:1
+   isometric tiles).
+3. Gated shadow handling (`shadowMode: gated`, the default): only a dark semi-transparent pixel
+   with no opaque pixel within 1 px counts as cast shadow. It is tinted toward `shadowColor`
+   (tint 0.55) and its alpha snapped to five soft bands (`shadowBands` 0/48/96/144/192, never
+   fully opaque). Dark semi-transparent edge pixels next to opaque art are hardened like normal
+   edges instead of being tinted, so foliage/cliff edges keep their shape. Light semi-transparent
+   pixels (glow, water highlight) use the normal alpha threshold. Fallbacks per asset: `smart`
+   (old banded shadow), `hard` (remove all semi-transparent pixels), `keep` (leave alpha).
+4. Adaptive palette reduction to `paletteColors` (approved: **48**): weighted k-means in
+   CIELAB seeded from median cut (`paletteMethod: adaptive`, no dithering). `paletteMethod:
+   median` keeps the old median-cut behaviour as a fallback. Previews still show 32/48/64.
+5. Outputs: 1x art PNG, 4x nearest-neighbor Roblox copy, manifest entry (method, palette
+   method/colors, sharpen and shadow stats), Luau map entry under
    `PixelWorldAssets.Sprites[id]` (nil image until linked).
 
 Sidecar JSON for a single soft sprite (in `incoming/<category>/` or `approved/<category>/`):
@@ -198,7 +205,9 @@ Sidecar JSON for a single soft sprite (in `incoming/<category>/` or `approved/<c
 {
   "pixelSize": [48, 24],
   "fit": "fill",
-  "shadowMode": "smart",
+  "sharpen": 0.9,
+  "shadowMode": "gated",
+  "paletteMethod": "adaptive",
   "paletteColors": 48,
   "source": "lobby_island sheet",
   "notes": "free text"
@@ -219,14 +228,18 @@ reference images are stored in `assets/reference/` (copies; the originals are ne
   "paletteColors": 48,
   "items": [
     { "id": "foliage_sakura_great", "category": "foliage", "crop": [57, 35, 471, 464],
-      "target": [80, 80], "fit": "contain", "notes": "Great pink sakura" }
+      "target": [160, 160], "scale": 2, "hero": true, "fit": "contain", "notes": "Great pink sakura" }
   ]
 }
 ```
 
 - `crop` is `[x, y, width, height]` in source pixels. `target` is `[width, height]` in art pixels.
 - Item ids must use their category prefix (`foliage_`, `ground_`, `terrain_`, `struct_`).
-- `paletteColors` at map level is the candidate palette for previews and for extracted sidecars.
+- `paletteColors` at map level is the palette for previews and for extracted sidecars (approved: 48).
+- `scale` records how the target was derived from the Phase 1 target (`round(base * scale)`).
+  Approved lobby rule: `scale: 1.5` for every item, `scale: 2` plus `hero: true` for the 18 hero
+  items (great/major sakura and trees, fountain, arch, bridge, notice board, crane, major cliff
+  pieces, big rock, large dock structures). The quick check enforces this for `lobby_island`.
 
 Sheet map commands (none of them approves, processes or uploads anything by itself):
 
@@ -239,23 +252,23 @@ Sheet map commands (none of them approves, processes or uploads anything by itse
 The current lobby map is `assets/sheetmaps/lobby_island.json` (64 items cut from the environment
 sheet). Missing artwork that is not on the sheet is listed with prompts in `assets/MISSING_ASSETS.md`.
 
-### Quality investigation tooling
+### Quality investigation tooling (approved and integrated)
 
-The Phase 1 previews looked softer than the source sheet. `tools/asset-quality-lab.mjs` and
-`tools/assets/lab.mjs` hold the read-only experiments that compared conversion methods at the
-intended display size: nearest vs area downscale, dominant/medoid sampling, unsharp, gated shadow
-handling, adaptive CIELAB palette and larger target sizes. They never approve, extract, process,
-upload or change the sheet map; images go to git-ignored `assets/previews/lobby_island/lab/`.
+The Phase 1 previews looked softer than the source sheet. The investigation compared conversion
+methods at the intended display size and the user approved the result on 2026-12-22: **area
+downscale + unsharp 0.9 -> gated shadow -> adaptive CIELAB palette 48, at 0.16 studs/px, with
+1.5x targets for all lobby items and 2x for the 18 hero items**. That chain is now the pipeline
+default (`tools/assets/pixel.mjs`, `SOFT_SPRITE_DEFAULTS` in `rules.mjs`) and the `lobby_island`
+sheet map stores the approved targets. Canonical previews are regenerated with
+`node tools/asset-pipeline.mjs preview lobby_island` (git-ignored `assets/previews/lobby_island/`:
+`contact-48-colors.png`, `compare-detail.png`, plus 32/64 comparisons). No lobby asset has been
+extracted, approved, processed or uploaded yet.
 
-- `node tools/asset-quality-lab.mjs stats2` - measurement tables (stage attribution, resolution,
-palette).
-- `node tools/asset-quality-lab.mjs deliver` - comparison images (original vs current vs improved
-1.5x/2x, downscale methods, palette, shadows, scale diagram).
-- `node tools/asset-quality-lab.mjs sheets` - all 64 items with the candidate method at 1.5x/2x.
-
-Findings and the recommendation (1.5x targets, gated shadow, unsharp, adaptive palette 48) are in
-`assets/QUALITY_INVESTIGATION.md`. Pipeline defaults and the sheet map stay as they are until the
-user approves the new settings.
+`tools/asset-quality-lab.mjs` and `tools/assets/lab.mjs` remain as archived, read-only
+investigation tooling (they reproduce the Phase 1-relative measurements; the lab delegates its
+sharpen/gated/adaptive implementations to `pixel.mjs`). They never approve, extract, process or
+upload anything; images go to git-ignored `assets/previews/lobby_island/lab/`. Findings:
+`assets/QUALITY_INVESTIGATION.md`.
 
 ## What the pipeline does to each image
 

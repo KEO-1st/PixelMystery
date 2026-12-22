@@ -90,8 +90,11 @@ Read this file first. Then follow the start-of-task checklist.
   `structures` (`tools/assets/sheet.mjs`, rules in `tools/assets/rules.mjs`). Sheet maps in
   `assets/sheetmaps/<id>.json` cut a sheet into crops; `preview <map-id>` writes non-destructive
   contact sheets and 32/48/64 color comparisons (`assets/previews/`, git-ignored), `extract`
-  writes crops to `assets/incoming/` only. Soft sprites use area downscale + smart shadow + palette
-  reduction; 1 art pixel = 0.16 studs, target size is chosen per asset (never auto-divide).
+  writes crops to `assets/incoming/` only. Soft sprites use the approved chain in
+  `tools/assets/pixel.mjs`: area downscale + unsharp 0.9 -> gated shadow (bands 0/48/96/144/192)
+  -> adaptive CIELAB k-means palette 48; 1 art pixel = 0.16 studs, target size is chosen per
+  asset (never auto-divide). Lobby island targets: 1.5x the Phase 1 targets, 2x for the 18 hero
+  items marked in `assets/sheetmaps/lobby_island.json` (enforced by the quick check).
   Sheet maps never approve or process; reference art lives in `assets/reference/` (never modified).
   Lobby island and playable maps are separate environments; do not change the map or gameplay
   when working on artwork. Missing artwork prompts: `assets/MISSING_ASSETS.md`.

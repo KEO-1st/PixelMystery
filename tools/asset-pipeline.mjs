@@ -27,8 +27,9 @@ import {
   extractSheetItems,
   writeDraftSheetMap,
   listSheetMaps,
+  convertSheetItem,
 } from "./assets/sheet.mjs";
-import { createImage as createImageSheet, setPixel as setPixelSheet, prepareSpriteArea, processAlpha, quantizeColors } from "./assets/pixel.mjs";
+import { createImage as createImageSheet, setPixel as setPixelSheet, prepareSpriteArea, processAlpha, processAlphaGated, quantizeColors, quantizeColorsLab, buildPaletteAdaptive, sharpenImage, resizeAreaSharp } from "./assets/pixel.mjs";
 import {
   ensureFolders,
   scan,
@@ -496,6 +497,46 @@ function cmdSelfTest() {
     check(q32.colorsBefore === 256 && q32.colorsAfter >= 2, "quantizeColors reports colors before and after");
     check(getPixel(q32.image, 0, 0)[3] === 255, "quantizeColors keeps alpha");
 
+    // Approved chain units: unsharp, gated shadow, adaptive CIELAB palette.
+    const flat = createImage(4, 4, [100, 110, 120, 255]);
+    const flatSharp = sharpenImage(flat, 0.9, 3);
+    check(getPixel(flatSharp, 1, 1).join(",") === "100,110,120,255", "unsharp leaves a flat area unchanged (threshold 3)");
+    const edge = createImage(5, 1, [0, 0, 0, 0]);
+    fillRect(edge, 0, 0, 2, 1, [80, 80, 80, 255]);
+    fillRect(edge, 2, 0, 3, 1, [160, 160, 160, 255]);
+    setPixel(edge, 4, 0, [200, 40, 90, 0]);
+    const edgeSharp = sharpenImage(edge, 0.9, 3);
+    check(getPixel(edgeSharp, 1, 0)[0] === 71 && getPixel(edgeSharp, 2, 0)[0] === 169, "unsharp strengthens a real edge (80 -> 71 dark side, 160 -> 169 bright side)");
+    check(getPixel(edgeSharp, 4, 0).join(",") === "200,40,90,0", "unsharp skips fully transparent pixels");
+    const sharpFit = prepareSpriteArea(edge, 5, 1, { fit: "fill", sharpen: 0.9, sharpenThreshold: 3 });
+    check(sharpFit.method === "area-sharp0.9-fill" && getPixel(sharpFit.image, 2, 0)[0] === 169, "prepareSpriteArea records the area+unsharp method and size");
+    const sharpDown = resizeAreaSharp(edge, 1, 1, { sharpen: 0.9, sharpenThreshold: 3 });
+    check(sharpDown.width === 1 && Math.abs(getPixel(sharpDown, 0, 0)[0] - 120) <= 1, "resizeAreaSharp still averages on a 1px target (unsharp has no effect there)");
+
+    const gatedImg = createImage(7, 3, [0, 0, 0, 0]);
+    setPixel(gatedImg, 0, 1, [210, 210, 210, 255]); // opaque edge
+    setPixel(gatedImg, 1, 1, [20, 20, 20, 120]); // dark semi NEXT to opaque (AA edge)
+    setPixel(gatedImg, 4, 1, [20, 20, 20, 100]); // dark semi far from opaque (cast shadow)
+    setPixel(gatedImg, 5, 1, [30, 30, 30, 180]); // dark semi far, stronger alpha (below the 200 opaque cut)
+    setPixel(gatedImg, 6, 1, [240, 240, 240, 100]); // light semi far (glow, not shadow)
+    const gated = processAlphaGated(gatedImg, {});
+    check(gated.stats.shadowPixels === 2 && gated.stats.hardenedPixels === 2, "gated shadow counts only far dark semi pixels as shadow (2), the rest are hardened (2)");
+    const gatedFar = getPixel(gated.image, 4, 1);
+    check(gatedFar[3] === 96 && gatedFar[0] === 22 && gatedFar[2] === 33, "gated shadow tints toward the shadow colour and snaps alpha to the nearest soft band (100 -> 96)");
+    check(getPixel(gated.image, 5, 1)[3] === 192, "gated shadow maps alpha 180 to band 192 (never opaque)");
+    check(getPixel(gated.image, 1, 1).join(",") === "20,20,20,0", "dark semi pixel next to opaque art is hardened like an edge (no purple tint, alpha 120 -> 0)");
+    check(getPixel(gated.image, 6, 1)[3] === 0, "light semi pixel far from opaque art is not a shadow and is thresholded to 0");
+    const gatedViaMode = processAlpha(gatedImg, { mode: "gated" });
+    check(getPixel(gatedViaMode.image, 4, 1).join(",") === gatedFar.join(","), "processAlpha mode gated uses the gated shadow implementation");
+
+    const ad48 = quantizeColorsLab(many, 48);
+    check(ad48.colorsAfter <= 48 && ad48.colorsBefore === 256 && buildPaletteAdaptive(many, 48).length <= 48, "adaptive CIELAB palette limits 256 colours to at most 48");
+    const adViaOption = quantizeColors(many, 32, { paletteMethod: "adaptive" });
+    check(adViaOption.colorsAfter <= 32, "quantizeColors with paletteMethod adaptive limits the palette to 32");
+    const twoColors = createImage(8, 8, [10, 200, 30, 255]);
+    fillRect(twoColors, 4, 0, 4, 8, [220, 40, 90, 255]);
+    check(quantizeColorsLab(twoColors, 48).colorsAfter === 2, "adaptive palette keeps exact colours when the image already has fewer than the limit");
+
     // Area downscale averages instead of picking single pixels.
     const half = createImage(8, 8, [0, 0, 0, 0]);
     fillRect(half, 0, 0, 1, 1, [0, 0, 0, 255]);
@@ -503,19 +544,20 @@ function cmdSelfTest() {
     const avg = prepareSpriteArea(half, 1, 1, { fit: "fill" }).image;
     check(avg.width === 1 && Math.abs(getPixel(avg, 0, 0)[0] - 100) <= 1, "area downscale averages neighbor pixels (0 and 200 -> about 100)");
 
-    // Soft sprite via normal pipeline: sidecar JSON with pixelSize + palette + smart shadows.
+    // Soft sprite via normal pipeline: sidecar JSON with pixelSize + palette only, so the
+    // approved defaults apply (area+unsharp, gated shadow, adaptive palette).
     const softSrc = createImage(160, 160, [0, 0, 0, 0]);
     for (let y = 10; y < 110; y++) for (let x = 20; x < 140; x++) setPixel(softSrc, x, y, [(x * 2) % 256, (y * 2) % 256, 120, 255]);
     fillRect(softSrc, 20, 110, 120, 30, [18, 16, 30, 110]); // soft ground shadow
     const softApproved = assetsPath(dir, "approved", "structures");
     writeFileSync(join(softApproved, "struct_test_statue.png"), encodePng(softSrc));
-    writeFileSync(join(softApproved, "struct_test_statue.json"), JSON.stringify({ pixelSize: [32, 40], fit: "contain", paletteColors: 32, shadowMode: "smart" }));
+    writeFileSync(join(softApproved, "struct_test_statue.json"), JSON.stringify({ pixelSize: [32, 40], fit: "contain", paletteColors: 32 }));
     const softRes = processApproved(dir);
     const softManifest = loadManifest(dir);
     const statue = softManifest.assets.struct_test_statue;
     check(!!statue && softRes.audit.processed.includes("struct_test_statue"), "new structures asset is processed by the pipeline");
     check(!!statue && statue.pixelSize[0] === 32 && statue.pixelSize[1] === 40 && statue.processed.nativeSize[0] === 32 && statue.processed.nativeSize[1] === 40, "soft sprite output has the requested target size 32x40");
-    check(!!statue && statue.method.includes("area-fit") && statue.method.includes("smart-shadow") && statue.method.includes("palette32"), "soft sprite method records area-fit + smart shadow + palette");
+    check(!!statue && statue.method.includes("area-sharp") && statue.method.includes("gated-shadow") && statue.method.includes("adaptive32") && statue.paletteMethod === "adaptive" && statue.sharpen === 0.9, "soft sprite method records area+unsharp + gated shadow + adaptive palette (approved defaults)");
     const statueNative = decodePng(readFileSync(assetsPath(dir, statue.processed.native)));
     const statueColors = new Set();
     for (let i = 0; i < statueNative.data.length; i += 4) if (statueNative.data[i + 3] > 0) statueColors.add((statueNative.data[i] << 16) | (statueNative.data[i + 1] << 8) | statueNative.data[i + 2]);
@@ -523,7 +565,7 @@ function cmdSelfTest() {
     const softAlphas = new Set();
     let shadowKept = 0;
     for (let i = 3; i < statueNative.data.length; i += 4) { softAlphas.add(statueNative.data[i]); if (statueNative.data[i] > 0 && statueNative.data[i] < 255) shadowKept++; }
-    check(shadowKept > 0 && softAlphas.has(144), "processed soft sprite keeps shadow pixels with a banded alpha (144)");
+    check(shadowKept > 0 && [48, 96, 144, 192].some((b) => softAlphas.has(b)) && !softAlphas.has(80), "processed soft sprite keeps gated shadow pixels with soft banded alpha (old smart band 80 is gone)");
     check(getPixel(statueNative, 0, 39)[3] === 0 || getPixel(statueNative, 0, 0)[3] === 0, "processed soft sprite keeps transparent background");
     const statueRoblox = decodePng(readFileSync(assetsPath(dir, statue.processed.roblox)));
     check(statueRoblox.width === 32 * ROBLOX_SCALE && statueRoblox.height === 40 * ROBLOX_SCALE, "soft sprite Roblox copy is 4x (128x160)");
@@ -577,8 +619,11 @@ function cmdSelfTest() {
     check([32, 48, 64].every((p) => existsSync(assetsPath(dir, `previews/test_island/contact-${p}-colors.png`))), "preview writes contact sheets for 32, 48 and 64 colors");
     check(existsSync(assetsPath(dir, "previews/test_island/compare-detail.png")), "preview writes a palette detail comparison image");
     check(existsSync(assetsPath(dir, "previews/test_island/index.md")) && existsSync(assetsPath(dir, "previews/test_island/report.json")), "preview writes the index and report");
+    const sheetConv = convertSheetItem(softSheetSrc2, testMap.items[1], { paletteColors: 48 });
+    check(sheetConv.image.width === 24 && sheetConv.image.height === 24 && sheetConv.method.includes("area-sharp") && sheetConv.method.includes("gated-shadow") && sheetConv.method.includes("adaptive48") && sheetConv.colorsAfter <= 48, "convertSheetItem uses area+unsharp + gated shadow + adaptive palette at the item target size");
     const report = prev.report.items;
     check(report[0].palettes[32].colors <= 32 && report[0].notes === "first" && report[0].sourceSize.join("x") === "90x110", "preview report lists crop, notes and reduced color counts");
+    check(prev.report.conversion && prev.report.conversion.paletteMethod === "adaptive" && prev.report.conversion.shadowMode === "gated" && prev.report.conversion.sharpen === 0.9, "preview report records the approved conversion chain");
     const sheetHashAfter = createHash("sha256").update(readFileSync(sheetFile)).digest("hex");
     check(sheetHashBefore === sheetHashAfter, "preview does not modify the source sheet image");
     check(JSON.stringify(loadManifest(dir).assets) === manifestBeforePreview, "preview does not change the manifest");
@@ -588,7 +633,7 @@ function cmdSelfTest() {
     check(existsSync(assetsPath(dir, "incoming/foliage/foliage_test_bush.png")) && existsSync(assetsPath(dir, "incoming/foliage/foliage_test_bush.json")), "extract writes the crop and sidecar into incoming/ (not approved/)");
     check(!existsSync(assetsPath(dir, "approved/foliage/foliage_test_bush.png")), "extract never writes into approved/");
     const bushSidecar = JSON.parse(readFileSync(assetsPath(dir, "incoming/foliage/foliage_test_bush.json"), "utf8"));
-    check(bushSidecar.pixelSize[0] === 24 && bushSidecar.paletteColors === 32 && bushSidecar.shadowMode === "smart" && bushSidecar.sheet === "sheetmaps/test_island.json", "extract sidecar carries pixelSize, palette and sheet reference");
+    check(bushSidecar.pixelSize[0] === 24 && bushSidecar.paletteColors === 32 && bushSidecar.shadowMode === "gated" && bushSidecar.paletteMethod === "adaptive" && bushSidecar.downscale === "area-sharp" && bushSidecar.sharpen === 0.9 && bushSidecar.sheet === "sheetmaps/test_island.json", "extract sidecar carries pixelSize, approved conversion chain and sheet reference");
     const bushCrop = decodePng(readFileSync(assetsPath(dir, "incoming/foliage/foliage_test_bush.png")));
     check(bushCrop.width === 90 && bushCrop.height === 110 && getPixel(bushCrop, 0, 0).join(",") === "220,90,60,255", "extract keeps the source-resolution crop");
     const exDup = extractSheetItems(dir, "test_island", ["foliage_test_bush"]);
@@ -599,6 +644,7 @@ function cmdSelfTest() {
     const procBush = processApproved(dir);
     const bushEntry = loadManifest(dir).assets.foliage_test_bush;
     check(procBush.audit.processed.includes("foliage_test_bush") && bushEntry.pixelSize.join("x") === "24x24" && bushEntry.paletteColors === 32, "approved sheet crop is processed to its target size with palette 32");
+    check(bushEntry.paletteMethod === "adaptive" && bushEntry.method.includes("area-sharp") && bushEntry.method.includes("gated-shadow") && bushEntry.method.includes("adaptive32"), "approved sheet crop is processed with the approved conversion chain");
     const mapBush = readFileSync(join(dir, "src/client/PixelWorldAssets.luau"), "utf8");
     check(/foliage_test_bush = \{ image = nil, category = "foliage", width = 24, height = 24 \}/.test(mapBush), "Luau map lists unlinked soft sprite with nil image (placeholder fallback)");
     const draft = writeDraftSheetMap(dir, "draft_map", "reference/test_sheet.png", detected);

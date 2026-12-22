@@ -4,6 +4,82 @@ Newest entries are at the top. Each entry says what changed, what was tested, th
 
 ---
 
+## 2026-12-22 (lobby island artwork, quality integration) - approved chain in the pipeline, 1.5x/2x targets, new previews
+
+**Type:** reusable pipeline integration + sheet-map targets + tests + docs only. No lobby asset
+was extracted, approved, processed, uploaded or linked. No Studio, map, gameplay or `src/` game
+logic change. Original artwork untouched (SHA-256 verified before/after).
+
+### Approved by the user
+
+- Target sizes: **1.5x Phase 1 targets for all 64 items; 2x for hero items**.
+- Palette: **adaptive 48 colors**. Pixel density stays **0.16 studs/px**.
+- Chain: **area downscale + unsharp 0.9 -> gated shadow -> adaptive CIELAB palette**.
+
+### Changed
+
+- `tools/assets/pixel.mjs`: production `sharpenImage` / `resizeAreaSharp`;
+  `prepareSpriteArea` applies the unsharp step (`area-sharp0.9-fit`/`-fill` method tags);
+  `processAlphaGated` (only dark semi pixels with no opaque pixel within gap 1 are shadow;
+  tint 0.55; bands 0/48/96/144/192) and `processAlpha` mode `gated`;
+  `srgbToLab`, `buildPaletteAdaptive` (CIELAB k-means seeded from median cut, weightGamma 0.75)
+  and `quantizeColorsLab`; `quantizeColors` accepts `{ paletteMethod }`. Old `smart` shadow and
+  median-cut palette remain as per-asset fallbacks.
+- `tools/assets/rules.mjs`: `SOFT_SPRITE_DEFAULTS` now area-sharp / sharpen 0.9 (threshold 3) /
+  gated / adaptive 48; `LOBBY_ISLAND_HERO_IDS` (18 heroes) and scale constants.
+- `tools/assets/sheet.mjs`: `convertSheetItem` uses the approved chain (method recorded);
+  validation for `gated`, `paletteMethod`, `sharpen`, `scale`, `hero`; preview report/index record
+  the conversion; `extract` sidecars carry the full approved chain.
+- `tools/assets/pipeline.mjs`: soft-sprite processing applies sharpen + gated + adaptive by
+  default; sidecar validation for the new fields; manifest records `paletteMethod`, `sharpen`,
+  `sharpenThreshold` and shadow stats.
+- `tools/assets/lab.mjs`: sharpen/gated/adaptive implementations now delegate to `pixel.mjs`
+  (experiment downscalers and metrics unchanged). `tools/asset-quality-lab.mjs` divides sheet-map
+  targets back to Phase 1 targets so the archived measurements stay reproducible.
+- `assets/sheetmaps/lobby_island.json`: every target updated to `round(Phase1 * scale)`
+  (crop boxes unchanged); 18 heroes at 2x: `foliage_sakura_great` 160x160, `foliage_sakura`
+  108x116, `foliage_cherry_weeping` 80x96, `foliage_tree_purple` 88x104, `foliage_tree_green`
+  64x88, `struct_fountain` 112x100, `struct_arch` 60x80, `struct_bridge` 96x64,
+  `struct_notice_board` 60x56, `struct_crane` 60x80, `terrain_cliff_grass` 88x84,
+  `terrain_cliff_corner`/`terrain_cliff_path` 88x72, `terrain_cliff_float_vines`/
+  `terrain_cliff_float_dark` 100x72, `terrain_rock_big` 72x60, `ground_dock_set` 96x52,
+  `ground_platform_wood` 64x44. All other 46 items at 1.5x (e.g. grass tile 72x36, bench 42x39).
+- `tools/quick-check.mjs` (+6 checks, 62 -> 68): approved defaults and lobby 1.5x/2x targets
+  (incl. spot sizes and source-crop headroom) are enforced.
+- `tools/asset-pipeline.mjs` self-test (+17 checks, 102 -> 119): unsharp flat/edge/transparent,
+  area+unsharp sizing, gated shadow tint/bands/edge-hardening/stats, adaptive palette limits,
+  `convertSheetItem` chain, default pipeline processing, preview conversion record, extract
+  sidecar and approved-crop processing with the new chain. Old smart/median checks kept.
+- Docs: `AGENTS.md`, `README.md`, `TESTING.md`, `assets/README.md`,
+  `assets/QUALITY_INVESTIGATION.md`, `PROJECT_STATUS.md` updated.
+
+### Tested
+
+- `node tools/asset-pipeline.mjs self-test`: **PASS: 119 checks** (temp folder).
+- `node tools/quick-check.mjs`: **PASS: 68 checks**. `node tools/asset-pipeline.mjs validate`: OK.
+- `node tools/asset-pipeline.mjs preview lobby_island --chosen 48`: regenerated
+  `assets/previews/lobby_island/` (git-ignored): `contact-sheet.png`, `contact-48-colors.png`,
+  `contact-32-colors.png`, `contact-64-colors.png`, `compare-detail.png`, `index.md`,
+  `report.json`. Verified from the report: 64 items, 18 heroes + 46 at 1.5x, every item within
+  its palette limit at 32/48/64, gated shadow pixels kept (2,716 total). Inspected
+  `contact-48-colors.png` and `compare-detail.png`: heroes are large/crisp, thin vine/rope/lantern
+  features survive.
+- Originals unchanged: `assets/reference/lobby_environment_sheet.png` and
+  `assets/incoming/lobby/lobby_environment_sheet.png.png` SHA-256
+  `7FCABCBD...667DC7` and concept `E6577F20...ADA2` before and after (also asserted by the
+  self-test for its synthetic sheet). `git status` shows no changes under
+  `assets/incoming/`, `assets/approved/` or `assets/processed/`.
+- NOT run: extract, approve, process, upload, link, Studio deploy/Play (per instructions).
+
+### Open issues / next
+
+- Waiting for the user to review the new previews in `assets/previews/lobby_island/`
+  (`contact-48-colors.png` + `compare-detail.png`) and approve/be heard on any target or hero
+  adjustments. Only then: `extract lobby_island` -> user `approve` -> `process` -> upload ->
+  `link` -> Studio check. Phase 4/5 still not started.
+
+---
+
 ## 2026-12-22 (lobby island artwork, quality investigation) - why the previews look soft, and a better conversion
 
 **Type:** investigation + lab tooling + docs only. Pipeline defaults, sheet map, map, gameplay,

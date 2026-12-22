@@ -23,7 +23,7 @@ Automated results go to `tools/mp-out.txt` and `tools/overlay-out.txt` (git-igno
 node tools/quick-check.mjs
 ```
 
-Checks (expected: `PASS: 62 quick checks passed`):
+Checks (expected: `PASS: 68 quick checks passed`):
 
 - every file in the `tools/deploy.mjs` manifest exists,
 - every `src/**/*.luau` file is in the manifest,
@@ -32,8 +32,10 @@ Checks (expected: `PASS: 62 quick checks passed`):
   `PixelWorldAssets.luau` is generated, and `tools/assets/rules.mjs` `PROP_RECTS` matches
   `PixelWorldArt.PROP_RECTS`,
 - new asset categories (`foliage`, `ground`, `terrain`, `structures`) and their folders exist,
-  palette options are 32/48/64, and every sheet map in `assets/sheetmaps/` is valid and its
-  source image exists and decodes,
+  palette options are 32/48/64, the approved soft-sprite defaults (area+unsharp 0.9, gated
+  shadow, adaptive palette 48 at 0.16 studs/px) are in `rules.mjs`, the `lobby_island` targets
+  use 1.5x (2x for the 18 hero items), and every sheet map in `assets/sheetmaps/` is valid and
+  its source image exists and decodes,
 - no obvious secret keys in tracked files,
 - prints whether the git tree is clean.
 
@@ -54,9 +56,12 @@ node tools/asset-pipeline.mjs detect-sheet <png> [map-id]     # find crops from 
 node tools/asset-pipeline.mjs self-test  # end-to-end test in a temp folder (never touches artwork)
 ```
 
-Expected self-test: `PASS: 102 asset pipeline self-test checks passed`. Files in
+Expected self-test: `PASS: 119 asset pipeline self-test checks passed`. Files in
 `assets/incoming/` are never processed until the user approves them. `preview` and `detect-sheet`
 never change the sheet, manifest or approved files; `extract` writes only to `assets/incoming/`.
+The self-test covers the approved soft-sprite chain (unsharp, gated shadow, adaptive CIELAB
+palette) in the pipeline and in `convertSheetItem`, plus the old smart/median behaviour as
+per-asset fallbacks.
 
 If you add a new script under `src/`, add it to the manifest or this check fails.
 

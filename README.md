@@ -223,9 +223,11 @@ Approved artwork flows through `assets/`: `incoming/` -> (you approve) `approved
 - `node tools/asset-pipeline.mjs link <id> rbxassetid://<ID>` records an uploaded image ID.
 - `node tools/asset-pipeline.mjs validate` / `status` / `self-test` for checks and the temp test.
 - Soft sprite categories for the floating lobby island: `foliage/` (`foliage_`), `ground/`
-  (`ground_`), `terrain/` (`terrain_`) and `structures/` (`struct_`). They use the soft sprite
-  model: area-average downscale to an explicit target size (0.16 studs per art pixel), smart
-  shadow handling, palette reduction to 32/48/64 colors. Old categories keep the old behavior.
+  (`ground_`), `terrain/` (`terrain_`) and `structures/` (`struct_`). They use the approved soft
+  sprite model: area-average downscale + unsharp 0.9 to an explicit target size (0.16 studs per
+  art pixel), gated shadow handling, adaptive CIELAB palette reduction (approved: 48 colors;
+  previews also show 32/64). Lobby targets are 1.5x the Phase 1 sizes, 2x for the 18 hero items.
+  Old categories keep the old behavior, and `smart`/`median` remain per-asset fallbacks.
 - Sheet maps (`assets/sheetmaps/<id>.json`) cut a multi-object sheet into named crops.
   `preview <map-id>` writes non-destructive contact sheets and 32/48/64 color comparisons to
   `assets/previews/<map-id>/`; `extract <map-id>` writes crops to `assets/incoming/` and waits for

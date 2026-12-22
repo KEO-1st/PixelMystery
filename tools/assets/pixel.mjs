@@ -213,14 +213,54 @@ export function resizeArea(img, width, height) {
   return out;
 }
 
+// Unsharp mask on RGB. Alpha is untouched and fully transparent pixels are skipped, so
+// transparent padding never gains colour. Differences at or below `threshold` are left alone,
+// which keeps flat painted areas clean while crisping real edges (quality investigation).
+export function sharpenImage(img, amount = 0.9, threshold = 3) {
+  const out = cloneImage(img);
+  const w = img.width, h = img.height;
+  const at = (x, y, c) => {
+    const xx = Math.max(0, Math.min(w - 1, x));
+    const yy = Math.max(0, Math.min(h - 1, y));
+    return img.data[(yy * w + xx) * 4 + c];
+  };
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const o = (y * w + x) * 4;
+      if (img.data[o + 3] === 0) continue;
+      for (let c = 0; c < 3; c++) {
+        const blur = (at(x - 1, y, c) + at(x + 1, y, c) + at(x, y - 1, c) + at(x, y + 1, c) + 4 * at(x, y, c)) / 8;
+        const diff = at(x, y, c) - blur;
+        if (Math.abs(diff) <= threshold) continue;
+        out.data[o + c] = Math.max(0, Math.min(255, Math.round(at(x, y, c) + amount * diff)));
+      }
+    }
+  }
+  return out;
+}
+
+// Area-average downscale followed by the unsharp mask. This is the approved soft-sprite
+// downscaler: clean flats from the box average, crisp edges from the sharpen step.
+export function resizeAreaSharp(img, width, height, options = {}) {
+  const area = resizeArea(img, width, height);
+  const amount = options.sharpen ?? 0.9;
+  if (!(amount > 0)) return area;
+  return sharpenImage(area, amount, options.sharpenThreshold ?? 3);
+}
+
 // Area-fit (or area-fill) a source crop onto a target canvas.
 //  fit "contain" (default): keep aspect, scale with area averaging, align on the canvas.
 //  fit "fill": stretch exactly to the target size with area averaging.
+//  options.sharpen > 0 applies the approved unsharp step after the area downscale.
 export function prepareSpriteArea(img, targetWidth, targetHeight, options = {}) {
   const fit = options.fit === "fill" ? "fill" : "contain";
   const align = options.align || "bottom";
+  const sharpen = options.sharpen ?? 0;
+  const sharpenThreshold = options.sharpenThreshold ?? 3;
+  const downscale = (src, w, h) => (sharpen > 0 ? resizeAreaSharp(src, w, h, { sharpen, sharpenThreshold }) : resizeArea(src, w, h));
+  const sharpTag = sharpen > 0 ? `-sharp${sharpen}` : "";
   if (fit === "fill") {
-    return { image: resizeArea(img, targetWidth, targetHeight), method: "area-fill" };
+    return { image: downscale(img, targetWidth, targetHeight), method: `area${sharpTag}-fill` };
   }
   let src = img;
   if (options.crop) {
@@ -230,12 +270,12 @@ export function prepareSpriteArea(img, targetWidth, targetHeight, options = {}) 
   const scale = Math.min(targetWidth / src.width, targetHeight / src.height);
   const w = Math.max(1, Math.min(targetWidth, Math.round(src.width * scale)));
   const h = Math.max(1, Math.min(targetHeight, Math.round(src.height * scale)));
-  const scaled = resizeArea(src, w, h);
+  const scaled = downscale(src, w, h);
   const out = createImage(targetWidth, targetHeight);
   const x = Math.floor((targetWidth - w) / 2);
   const y = align === "bottom" ? targetHeight - h : align === "top" ? 0 : Math.floor((targetHeight - h) / 2);
   blit(out, scaled, x, y);
-  return { image: out, method: "area-fit" };
+  return { image: out, method: `area${sharpTag}-fit` };
 }
 
 // ---- Smart shadow handling ----------------------------------------------------
@@ -248,14 +288,72 @@ export function isShadowPixel(r, g, b, a, maxLuminance = 110) {
   return lum <= maxLuminance;
 }
 
+// Gated smart shadow (approved default): only a dark semi-transparent pixel with NO opaque
+// pixel within `shadowGap` counts as cast shadow. Dark anti-aliased edge pixels next to opaque
+// art are hardened like normal edges instead of being tinted purple, so foliage/cliff edges
+// keep their shape. Real cast shadows (under trees, fountains) stay soft with banded alpha.
+// Returns { image, stats } with the same shape as processAlpha.
+export function processAlphaGated(img, options = {}) {
+  const threshold = options.threshold ?? 128;
+  const maxLum = options.shadowMaxLuminance ?? 100;
+  const tint = options.shadowTint ?? 0.55;
+  const shadowColor = options.shadowColor || [24, 20, 44];
+  const bands = options.shadowBands || [0, 48, 96, 144, 192];
+  const gap = options.shadowGap ?? 1;
+  const opaqueCut = options.opaqueCut ?? 200;
+  const w = img.width, h = img.height;
+  const solid = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) if (img.data[i * 4 + 3] >= opaqueCut) solid[i] = 1;
+  const out = cloneImage(img);
+  const stats = { shadowPixels: 0, bandedPixels: 0, hardenedPixels: 0, keptAlpha: 0 };
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const o = (y * w + x) * 4;
+      const a = out.data[o + 3];
+      if (a === 0 || a === 255) continue;
+      let nearOpaque = false;
+      for (let dy = -gap; dy <= gap && !nearOpaque; dy++) {
+        for (let dx = -gap; dx <= gap; dx++) {
+          const xx = x + dx, yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+          if (solid[yy * w + xx]) { nearOpaque = true; break; }
+        }
+      }
+      const lum = 0.299 * out.data[o] + 0.587 * out.data[o + 1] + 0.114 * out.data[o + 2];
+      if (!nearOpaque && lum <= maxLum) {
+        for (let c = 0; c < 3; c++) out.data[o + c] = Math.round(out.data[o + c] * (1 - tint) + shadowColor[c] * tint);
+        let band = 0;
+        if (a >= 24) {
+          let bestD = Infinity;
+          for (const bnd of bands) {
+            if (bnd <= 0 || bnd > 230) continue;
+            const diff = Math.abs(a - bnd);
+            if (diff < bestD) { bestD = diff; band = bnd; }
+          }
+        }
+        out.data[o + 3] = band;
+        stats.shadowPixels++;
+        stats.bandedPixels++;
+      } else {
+        out.data[o + 3] = a >= threshold ? 255 : 0;
+        stats.hardenedPixels++;
+      }
+    }
+  }
+  return { image: out, stats };
+}
+
 // Processes the alpha channel of a downscaled image.
+//  mode "gated": approved default, see processAlphaGated above.
 //  mode "smart": shadow pixels keep a shadow shape: tinted toward shadowColor and snapped to a
 //                small set of alpha bands; other semi-transparent pixels use the alpha threshold.
+//                (kept as a per-asset fallback; it tinted dark AA edges purple)
 //  mode "keep":  all alpha values stay as they are (no hardening).
 //  mode "hard":  old behavior, every pixel is transparent or opaque (alpha threshold).
 // Returns { image, stats: { shadowPixels, bandedPixels, hardenedPixels, keptAlpha } }.
 export function processAlpha(img, options = {}) {
-  const mode = options.mode || "smart";
+  const mode = options.mode || "gated";
+  if (mode === "gated") return processAlphaGated(img, options);
   const threshold = options.threshold ?? 128;
   const maxLum = options.shadowMaxLuminance ?? 110;
   const tint = options.shadowTint ?? 0.65;
@@ -374,8 +472,14 @@ export function buildPalette(img, maxColors) {
 }
 
 // Maps every visible pixel to the nearest palette color. Alpha stays unchanged.
+// The third argument may be an explicit palette array (old form) or an options object
+// { paletteMethod: "adaptive"|"median", paletteWeightGamma } selecting the palette builder.
 // Returns { image, palette, colorsBefore, colorsAfter }.
 export function quantizeColors(img, maxColors, palette = null) {
+  if (palette && !Array.isArray(palette) && typeof palette === "object") {
+    if (palette.paletteMethod === "adaptive") return quantizeColorsLab(img, maxColors, palette);
+    palette = palette.palette || null;
+  }
   const pal = palette || buildPalette(img, maxColors);
   const out = cloneImage(img);
   const cache = new Map();
@@ -401,6 +505,130 @@ export function quantizeColors(img, maxColors, palette = null) {
     out.data[i + 2] = pal[idx][2];
   }
   return { image: out, palette: pal, colorsBefore, colorsAfter: countColors(out) };
+}
+
+// ---- Adaptive palette (CIELAB k-means, approved default) -----------------------
+
+// sRGB -> CIELAB (D65), cached. Nearest-colour decisions in Lab match perceived differences.
+const labCache = new Map();
+export function srgbToLab(r, g, b) {
+  const key = (r << 16) | (g << 8) | b;
+  const hit = labCache.get(key);
+  if (hit) return hit;
+  const lin = (c) => {
+    const v = c / 255;
+    return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  };
+  const R = lin(r), G = lin(g), B = lin(b);
+  const X = (R * 0.4124564 + G * 0.3575761 + B * 0.1804375) / 0.95047;
+  const Y = R * 0.2126729 + G * 0.7151522 + B * 0.072175;
+  const Z = (R * 0.0193339 + G * 0.119192 + B * 0.9503041) / 1.08883;
+  const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const fx = f(X), fy = f(Y), fz = f(Z);
+  const lab = [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+  labCache.set(key, lab);
+  return lab;
+}
+
+function labDist(a, b) {
+  const dl = a[0] - b[0], da = a[1] - b[1], db = a[2] - b[2];
+  return dl * dl + da * da + db * db;
+}
+
+// Adaptive palette: starts from the median-cut seeds, then refines them with weighted
+// k-means in CIELAB. weightGamma < 1 gives rare colours (petals, highlights, outlines)
+// more influence than raw pixel count. Deterministic, no dithering.
+export function buildPaletteAdaptive(img, maxColors, options = {}) {
+  const weightGamma = options.weightGamma ?? options.paletteWeightGamma ?? 0.75;
+  const iterations = options.iterations ?? 12;
+  const hist = new Map();
+  for (let i = 0; i < img.data.length; i += 4) {
+    if (img.data[i + 3] === 0) continue;
+    const key = (img.data[i] << 16) | (img.data[i + 1] << 8) | img.data[i + 2];
+    hist.set(key, (hist.get(key) || 0) + 1);
+  }
+  const entries = [...hist.entries()].map(([key, count]) => {
+    const r = (key >> 16) & 255, g = (key >> 8) & 255, b = key & 255;
+    return { r, g, b, count, weight: Math.pow(count, weightGamma), lab: srgbToLab(r, g, b) };
+  });
+  if (entries.length === 0) return [];
+  if (entries.length <= maxColors) return entries.map((e) => [e.r, e.g, e.b]);
+  const seed = buildPalette(img, maxColors);
+  let centers = seed.map(([r, g, b]) => srgbToLab(r, g, b));
+  const assign = new Int32Array(entries.length);
+  for (let it = 0; it < iterations; it++) {
+    const sums = centers.map(() => [0, 0, 0, 0]);
+    let moved = 0;
+    for (let i = 0; i < entries.length; i++) {
+      const e = entries[i];
+      let best = 0, bestD = Infinity;
+      for (let c = 0; c < centers.length; c++) {
+        const d = labDist(e.lab, centers[c]);
+        if (d < bestD) { bestD = d; best = c; }
+      }
+      if (assign[i] !== best + 1) moved++;
+      assign[i] = best + 1;
+      const s = sums[best];
+      s[0] += e.lab[0] * e.weight; s[1] += e.lab[1] * e.weight; s[2] += e.lab[2] * e.weight; s[3] += e.weight;
+    }
+    if (it > 0 && moved === 0) break;
+    const next = [];
+    for (const s of sums) {
+      if (s[3] <= 0) continue;
+      next.push([s[0] / s[3], s[1] / s[3], s[2] / s[3]]);
+    }
+    if (next.length === 0) break;
+    centers = next;
+  }
+  // Convert Lab centers back to real RGB colours (average of assigned entries).
+  const rgbSums = centers.map(() => [0, 0, 0, 0]);
+  for (let i = 0; i < entries.length; i++) {
+    const e = entries[i];
+    let best = 0, bestD = Infinity;
+    for (let c = 0; c < centers.length; c++) {
+      const d = labDist(e.lab, centers[c]);
+      if (d < bestD) { bestD = d; best = c; }
+    }
+    const s = rgbSums[best];
+    s[0] += e.r * e.count; s[1] += e.g * e.count; s[2] += e.b * e.count; s[3] += e.count;
+  }
+  const palette = [];
+  for (const s of rgbSums) {
+    if (s[3] <= 0) continue;
+    palette.push([Math.round(s[0] / s[3]), Math.round(s[1] / s[3]), Math.round(s[2] / s[3])]);
+  }
+  palette.sort((a, b) => (0.299 * a[0] + 0.587 * a[1] + 0.114 * a[2]) - (0.299 * b[0] + 0.587 * b[1] + 0.114 * b[2]) || a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+  return palette;
+}
+
+// Maps every visible pixel to the nearest adaptive-palette colour using CIELAB distance.
+export function quantizeColorsLab(img, maxColors, options = {}) {
+  const palette = options.palette || buildPaletteAdaptive(img, maxColors, options);
+  const out = cloneImage(img);
+  const colorsBefore = countColors(img);
+  if (palette.length === 0) return { image: out, palette, colorsBefore, colorsAfter: 0 };
+  const palLab = palette.map(([r, g, b]) => srgbToLab(r, g, b));
+  const cache = new Map();
+  for (let i = 0; i < out.data.length; i += 4) {
+    if (out.data[i + 3] === 0) continue;
+    const r = out.data[i], g = out.data[i + 1], b = out.data[i + 2];
+    const key = (r << 16) | (g << 8) | b;
+    let idx = cache.get(key);
+    if (idx === undefined) {
+      const lab = srgbToLab(r, g, b);
+      let bestD = Infinity;
+      idx = 0;
+      for (let p = 0; p < palLab.length; p++) {
+        const d = labDist(lab, palLab[p]);
+        if (d < bestD) { bestD = d; idx = p; }
+      }
+      cache.set(key, idx);
+    }
+    out.data[i] = palette[idx][0];
+    out.data[i + 1] = palette[idx][1];
+    out.data[i + 2] = palette[idx][2];
+  }
+  return { image: out, palette, colorsBefore, colorsAfter: countColors(out) };
 }
 
 // Prepares a sprite at exact target art-pixel size.

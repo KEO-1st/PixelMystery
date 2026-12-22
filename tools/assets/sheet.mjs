@@ -9,8 +9,8 @@
 //     "source": "reference/lobby_environment_sheet.png",   // relative to assets/
 //     "alphaThreshold": 128,
 //     "items": [
-//       { "id": "foliage_sakura_great", "category": "foliage", "crop": [55, 31, 476, 472],
-//         "target": [80, 80], "fit": "contain", "notes": "..." }
+//       { "id": "foliage_sakura_great", "category": "foliage", "crop": [57, 35, 471, 464],
+//         "target": [160, 160], "scale": 2, "hero": true, "fit": "contain", "notes": "..." }
 //     ]
 //   }
 //
@@ -208,7 +208,12 @@ export function loadSheetMap(root, id) {
       problems.push(`${label}: target must be [width, height] in art pixels with positive whole numbers.`);
     }
     if (item.fit !== undefined && !["contain", "fill"].includes(item.fit)) problems.push(`${label}: fit must be "contain" or "fill".`);
-    if (item.shadowMode !== undefined && !["smart", "keep", "hard"].includes(item.shadowMode)) problems.push(`${label}: shadowMode must be "smart", "keep" or "hard".`);
+    if (item.shadowMode !== undefined && !["gated", "smart", "keep", "hard"].includes(item.shadowMode)) problems.push(`${label}: shadowMode must be "gated", "smart", "keep" or "hard".`);
+    if (item.paletteMethod !== undefined && !["adaptive", "median"].includes(item.paletteMethod)) problems.push(`${label}: paletteMethod must be "adaptive" or "median".`);
+    if (item.sharpen !== undefined && !(Number.isFinite(item.sharpen) && item.sharpen >= 0)) problems.push(`${label}: sharpen must be a number >= 0.`);
+    if (item.sharpenThreshold !== undefined && !(Number.isFinite(item.sharpenThreshold) && item.sharpenThreshold >= 0)) problems.push(`${label}: sharpenThreshold must be a number >= 0.`);
+    if (item.scale !== undefined && !(Number.isFinite(item.scale) && item.scale > 0)) problems.push(`${label}: scale must be a positive number (target size multiplier vs the Phase 1 target).`);
+    if (item.hero !== undefined && typeof item.hero !== "boolean") problems.push(`${label}: hero must be true or false.`);
     if (item.paletteColors !== undefined && !(Number.isInteger(item.paletteColors) && item.paletteColors > 0)) problems.push(`${label}: paletteColors must be a positive whole number.`);
     if (item.paletteColors !== undefined && Number.isInteger(item.paletteColors) && !PALETTE_OPTIONS.includes(item.paletteColors)) {
       warnings.push(`${label}: paletteColors ${item.paletteColors} is not one of the preview options (${PALETTE_OPTIONS.join(", ")}).`);
@@ -219,15 +224,22 @@ export function loadSheetMap(root, id) {
 
 // ---- Item conversion ----------------------------------------------------------
 
-// Crops one item from the sheet image and converts it to the target art size using the soft
-// sprite model: area downscale, smart alpha/shadows, optional palette reduction.
-// paletteColors = null keeps true color (used for the "original" preview column).
+// Crops one item from the sheet image and converts it to the target art size using the approved
+// soft sprite model: area downscale + unsharp, gated shadow alpha, adaptive CIELAB palette.
+// Per-item and override fields (shadowMode, paletteMethod, sharpen, ...) still win over the
+// defaults in rules.mjs. paletteColors = null keeps true color ("original" preview column).
 export function convertSheetItem(sheetImg, item, overrides = {}) {
   const opts = { ...SOFT_SPRITE_DEFAULTS, ...item, ...overrides };
   const [cx, cy, cw, ch] = item.crop;
   const [tw, th] = item.target;
   const crop = cropImage(sheetImg, cx, cy, cw, ch);
-  const fitted = prepareSpriteArea(crop, tw, th, { fit: opts.fit, align: opts.align, crop: false });
+  const fitted = prepareSpriteArea(crop, tw, th, {
+    fit: opts.fit,
+    align: opts.align,
+    crop: false,
+    sharpen: opts.sharpen,
+    sharpenThreshold: opts.sharpenThreshold,
+  });
   const alpha = processAlpha(fitted.image, {
     mode: opts.shadowMode,
     threshold: opts.alphaThreshold ?? 128,
@@ -235,24 +247,29 @@ export function convertSheetItem(sheetImg, item, overrides = {}) {
     shadowTint: opts.shadowTint,
     shadowColor: opts.shadowColor,
     shadowBands: opts.shadowBands,
+    shadowGap: opts.shadowGap,
+    opaqueCut: opts.opaqueCut,
   });
   const colors = overrides.paletteColors === null ? null : opts.paletteColors;
+  const paletteTag = opts.paletteMethod === "adaptive" ? `adaptive${colors}` : `palette${colors}`;
   if (colors) {
-    const q = quantizeColors(alpha.image, colors);
+    const q = quantizeColors(alpha.image, colors, { paletteMethod: opts.paletteMethod, paletteWeightGamma: opts.paletteWeightGamma });
     return {
       image: q.image,
       palette: q.palette,
       paletteColors: colors,
+      paletteMethod: opts.paletteMethod,
       colorsBefore: q.colorsBefore,
       colorsAfter: q.colorsAfter,
       alphaStats: alpha.stats,
-      method: `${fitted.method}+${opts.shadowMode}-shadow+palette${colors}`,
+      method: `${fitted.method}+${opts.shadowMode}-shadow+${paletteTag}`,
     };
   }
   return {
     image: alpha.image,
     palette: null,
     paletteColors: null,
+    paletteMethod: opts.paletteMethod,
     colorsBefore: countColors(alpha.image),
     colorsAfter: countColors(alpha.image),
     alphaStats: alpha.stats,
@@ -422,6 +439,16 @@ export function previewSheetMap(root, id, options = {}) {
     source: map.source,
     sourceSize: [img.width, img.height],
     chosenPalette: chosen,
+    conversion: {
+      pixelStuds: 0.16,
+      downscale: SOFT_SPRITE_DEFAULTS.downscale,
+      sharpen: SOFT_SPRITE_DEFAULTS.sharpen,
+      sharpenThreshold: SOFT_SPRITE_DEFAULTS.sharpenThreshold,
+      shadowMode: SOFT_SPRITE_DEFAULTS.shadowMode,
+      shadowBands: SOFT_SPRITE_DEFAULTS.shadowBands,
+      paletteMethod: SOFT_SPRITE_DEFAULTS.paletteMethod,
+      paletteColors: chosen,
+    },
     previews: [relDir],
     items: trueColor.map((r) => {
       const item = r.item;
@@ -432,6 +459,8 @@ export function previewSheetMap(root, id, options = {}) {
         crop: item.crop,
         sourceSize: [item.crop[2], item.crop[3]],
         target: item.target,
+        scale: item.scale ?? null,
+        hero: item.hero === true,
         fit: item.fit || SOFT_SPRITE_DEFAULTS.fit,
         notes: item.notes || "",
         sourceColors: countColors(cropImage(img, ...item.crop)),
@@ -486,7 +515,8 @@ export function previewSheetMap(root, id, options = {}) {
   md.push(`# Preview index: ${map.title || id}`);
   md.push("");
   md.push(`Source: assets/${map.source} (${img.width}x${img.height})`);
-  md.push(`Chosen candidate palette: ${chosen} colors. Preview options: ${palettes.join(", ")}.`);
+  md.push(`Chosen palette: ${chosen} colors (${SOFT_SPRITE_DEFAULTS.paletteMethod}). Preview options: ${palettes.join(", ")}.`);
+  md.push(`Conversion: area downscale + unsharp ${SOFT_SPRITE_DEFAULTS.sharpen} -> ${SOFT_SPRITE_DEFAULTS.shadowMode} shadow -> ${SOFT_SPRITE_DEFAULTS.paletteMethod} palette ${chosen}; 0.16 studs per art pixel.`);
   md.push("");
   md.push("| # | Asset id | Category | Crop [x,y,w,h] | Target | Source colors | " + palettes.map((p) => p + " colors").join(" | ") + " | Shadow px kept | Notes |");
   md.push("|---|---|---|---|---|---|" + palettes.map(() => "---").join("|") + "|---|---|");
@@ -535,16 +565,22 @@ export function extractSheetItems(root, id, ids = [], options = {}) {
     const sidecar = {
       pixelSize: item.target,
       downscale: SOFT_SPRITE_DEFAULTS.downscale,
+      sharpen: item.sharpen ?? SOFT_SPRITE_DEFAULTS.sharpen,
+      sharpenThreshold: item.sharpenThreshold ?? SOFT_SPRITE_DEFAULTS.sharpenThreshold,
       fit: item.fit || SOFT_SPRITE_DEFAULTS.fit,
       align: item.align || SOFT_SPRITE_DEFAULTS.align,
       shadowMode: item.shadowMode || SOFT_SPRITE_DEFAULTS.shadowMode,
+      paletteMethod: item.paletteMethod || SOFT_SPRITE_DEFAULTS.paletteMethod,
       sheet: `sheetmaps/${id}.json`,
       crop: item.crop,
       source: map.source,
       notes: item.notes || "",
     };
+    if (item.scale !== undefined) sidecar.scale = item.scale;
+    if (item.hero !== undefined) sidecar.hero = item.hero;
     if (item.paletteColors !== undefined) sidecar.paletteColors = item.paletteColors;
     else if (map.paletteColors !== undefined) sidecar.paletteColors = map.paletteColors;
+    else sidecar.paletteColors = SOFT_SPRITE_DEFAULTS.paletteColors;
     if (item.shadowMaxLuminance !== undefined) sidecar.shadowMaxLuminance = item.shadowMaxLuminance;
     writeFileSync(assetsPathSafe(root, jsonRel), JSON.stringify(sidecar, null, 2) + "\n");
     written.push(pngRel);

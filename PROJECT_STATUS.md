@@ -1,9 +1,25 @@
 # PixelMystery - Project Status
 
-Last updated: 2026-12-22 (island artwork quality investigation)
+Last updated: 2026-12-22 (island artwork quality integration approved)
 
 ## Current state
 
+- **ISLAND ARTWORK IMPROVED CHAIN INTEGRATED (2026-12-22)**: the user approved the quality
+  investigation direction and it is now integrated into the reusable pipeline. Defaults
+  (`tools/assets/pixel.mjs`, `SOFT_SPRITE_DEFAULTS` in `tools/assets/rules.mjs`): area downscale
+  + unsharp 0.9 (threshold 3) -> gated shadow (tint 0.55, bands 0/48/96/144/192, gap 1) ->
+  adaptive CIELAB k-means palette **48**, at **0.16 studs/px**. `smart` shadow and median-cut
+  palette remain per-asset fallbacks. Sheet map `lobby_island.json` stores approved targets:
+  **1.5x Phase 1 targets for all 64 items, 2x for 18 hero items** (great/major sakura and other
+  major trees, fountain, arch, bridge, notice board, crane, major cliff pieces, big rock, large
+  dock structures; marked `scale`/`hero:true`, enforced by the quick check). Lab tooling now
+  delegates to `pixel.mjs`. Tested: self-test **119 checks** pass (new unsharp/gated/adaptive
+  unit + pipeline + sheet tests, old fallbacks kept); quick-check **68 checks** pass; `validate`
+  OK. New previews generated to git-ignored `assets/previews/lobby_island/`
+  (`contact-48-colors.png`, `compare-detail.png`, `contact-sheet.png`, 32/64 comparisons;
+  all 64 items within palette limits). NOT done: no lobby asset extracted, approved, processed,
+  uploaded or linked; originals hash-identical; no Studio/map/gameplay change. Waiting for the
+  user to review the new previews. Phase 4/5 not started.
 - **ISLAND ARTWORK QUALITY INVESTIGATION DONE (2026-12-22)**: the user rejected the Phase 1
   previews as lower quality than the sheet; nothing is approved or processed. Root causes found at
   the intended display size: target resolution (largest loss; 1x crops are 4x-9x larger than the
@@ -17,7 +33,8 @@ Last updated: 2026-12-22 (island artwork quality investigation)
   `tools/assets/lab.mjs`, `tools/asset-quality-lab.mjs`; findings and image list in
   `assets/QUALITY_INVESTIGATION.md`; images in `assets/previews/lobby_island/lab/` (git-ignored).
   Pipeline defaults, sheet map, gameplay and originals are unchanged. Waiting for the user to
-  choose sizes/palette and approve integration. Phase 4/5 not started.
+  choose sizes/palette and approve integration. Phase 4/5 not started. (Superseded by the
+  integration entry above.)
 
 - **ISLAND ARTWORK PHASE 1 DONE (2026-12-22)**: pipeline extensions only; no map, gameplay or
   `src/` game code changed. Soft sprite model (area-average downscale with an explicit per-asset
@@ -156,14 +173,17 @@ Artwork asset pipeline (2026-12-22, tested in a temp folder only):
       `src/client/PixelWorldAssets.luau`; `PixelWorldArt.luau` copies it into the existing
       `ExternalFloorTiles`/`ExternalWallTiles`/`ExternalPropsAtlas` hooks. Missing IDs keep the
       placeholder. `PixelWorldController.luau` applies the 4x atlas scale to `ImageRectOffset/Size`.
-- [x] Self-test (`node tools/asset-pipeline.mjs self-test`, temp folder only): **102 checks passed**
+- [x] Self-test (`node tools/asset-pipeline.mjs self-test`, temp folder only): **119 checks passed**
       (incoming not auto-processed, nearest scaling, hard alpha, transparency, sheet crop, atlas
-      placement, manifest, IMPORT.md, Luau map before/after link/unlink, changed-source reset).
+      placement, manifest, IMPORT.md, Luau map before/after link/unlink, changed-source reset,
+      approved soft-sprite chain: unsharp, gated shadow, adaptive CIELAB palette in the pipeline
+      and `convertSheetItem`, with smart/median kept as fallbacks).
 - [x] Phase 1 island extensions: new categories `foliage`, `ground`, `terrain`, `structures`;
-      soft sprite model (area downscale, smart/keep/hard shadow alpha, palette 32/48/64);
+      soft sprite model (now area+unsharp, gated shadow, adaptive palette 48; smart/keep/hard and
+      median remain fallbacks); approved lobby targets 1.5x (2x for 18 heroes) in the sheet map;
       sheet maps + `preview` / `extract` / `detect-sheet`; sheet map `lobby_island` (64 items);
       `PixelWorldAssets.Sprites` generated entries (nil until linked); reference copies and
-      `assets/MISSING_ASSETS.md` with prompts. Quick check 62 pass; validate OK. No asset was
+      `assets/MISSING_ASSETS.md` with prompts. Quick check 68 pass; validate OK. No asset was
       approved, processed, uploaded or linked; no map/gameplay change; not checked in Studio
       (nothing in `src/` game logic changed; only the generated map module gained an empty Sprites
       table).

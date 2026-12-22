@@ -105,28 +105,64 @@ export const CATEGORIES = {
   },
 };
 
-// Categories whose sources are soft painted art and are converted with the new model:
-// area-average downscale, smart shadow handling and palette reduction.
+// Categories whose sources are soft painted art and are converted with the improved model:
+// area-average downscale + unsharp, gated shadow handling and adaptive palette reduction.
 // floors/architecture/props keep the original nearest-neighbor behavior as fallback.
 export const SOFT_SPRITE_CATEGORIES = ["foliage", "ground", "terrain", "structures"];
 
 // Pixel density reference. One world art pixel = 0.16 studs, the same as characters.
 export const PIXEL_STUDS = 0.16;
 
-// Palette sizes used in the conversion previews (user chooses the final one).
+// Palette sizes used in the conversion previews. The approved final palette is 48 colors.
 export const PALETTE_OPTIONS = [32, 48, 64];
 
+// Lobby island target-size rule (approved 2026-12-22, see assets/QUALITY_INVESTIGATION.md):
+// every item uses 1.5x its Phase 1 target, hero items use 2x. Hero ids are marked per item
+// ("hero": true, "scale": 2) in assets/sheetmaps/lobby_island.json; all other items are
+// "scale": 1.5. The quick check enforces this rule for the lobby_island map.
+export const LOBBY_ISLAND_DEFAULT_SCALE = 1.5;
+export const LOBBY_ISLAND_HERO_SCALE = 2;
+export const LOBBY_ISLAND_HERO_IDS = [
+  "foliage_sakura_great",
+  "foliage_sakura",
+  "foliage_cherry_weeping",
+  "foliage_tree_purple",
+  "foliage_tree_green",
+  "struct_fountain",
+  "struct_arch",
+  "struct_bridge",
+  "struct_notice_board",
+  "struct_crane",
+  "terrain_cliff_grass",
+  "terrain_cliff_corner",
+  "terrain_cliff_path",
+  "terrain_cliff_float_vines",
+  "terrain_cliff_float_dark",
+  "terrain_rock_big",
+  "ground_dock_set",
+  "ground_platform_wood",
+];
+
 // Defaults for soft sprite processing. Can be overridden per asset in the sidecar JSON.
+// Approved conversion chain (quality investigation, 2026-12-22):
+//   area downscale -> unsharp 0.9 (threshold 3) -> gated shadow -> adaptive CIELAB palette 48.
+// "smart" shadow mode and the median-cut palette remain available per asset as fallbacks.
 export const SOFT_SPRITE_DEFAULTS = {
-  downscale: "area",            // area-average downscale (true color, anti-aliased source)
+  downscale: "area-sharp",      // area-average downscale followed by an unsharp mask
+  sharpen: 0.9,                 // unsharp amount applied after the area downscale
+  sharpenThreshold: 3,          // RGB differences at or below this are left alone
   fit: "contain",               // keep aspect, bottom-center on the target canvas; "fill" stretches
   align: "bottom",
-  shadowMode: "smart",          // smart = keep shadows with banded alpha and tint; hard = threshold; keep = no change
-  shadowMaxLuminance: 110,      // semi-transparent pixels darker than this are treated as shadow
-  shadowTint: 0.65,             // how far shadow pixels move toward shadowColor
+  shadowMode: "gated",          // gated = only dark semi pixels away from opaque edges are shadow; smart/hard/keep = fallbacks
+  shadowMaxLuminance: 100,      // gated: semi-transparent pixels darker than this can be shadow
+  shadowTint: 0.55,             // how far gated shadow pixels move toward shadowColor
   shadowColor: [24, 20, 44],
-  shadowBands: [0, 80, 144, 255], // alpha below 48 -> 0, below 112 -> 80, below 192 -> 144, else 255
-  paletteColors: 48,            // target palette size (32, 48 or 64)
+  shadowBands: [0, 48, 96, 144, 192], // five soft alpha levels for gated shadows (never opaque)
+  shadowGap: 1,                 // gated: no opaque pixel within this Chebyshev distance means cast shadow
+  opaqueCut: 200,               // gated: alpha at or above this counts as an opaque edge pixel
+  paletteColors: 48,            // approved target palette size
+  paletteMethod: "adaptive",    // adaptive = CIELAB k-means seeded from median cut; median = old fallback
+  paletteWeightGamma: 0.75,     // adaptive palette weight exponent (rare vivid colours count more)
 };
 
 // Reference artwork folder (concept art and sheets). Never processed directly.

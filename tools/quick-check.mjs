@@ -8,7 +8,7 @@
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { execSync } from "node:child_process";
 import { join, relative } from "node:path";
-import { PROP_RECTS, CATEGORIES, SOFT_SPRITE_CATEGORIES, PALETTE_OPTIONS } from "./assets/rules.mjs";
+import { PROP_RECTS, CATEGORIES, SOFT_SPRITE_CATEGORIES, PALETTE_OPTIONS, SOFT_SPRITE_DEFAULTS, PIXEL_STUDS, LOBBY_ISLAND_HERO_IDS, LOBBY_ISLAND_DEFAULT_SCALE, LOBBY_ISLAND_HERO_SCALE } from "./assets/rules.mjs";
 import { loadSheetMap, listSheetMaps } from "./assets/sheet.mjs";
 
 const root = process.cwd();
@@ -115,6 +115,31 @@ try {
   const missingCats = cats.filter((c) => !CATEGORIES[c] || !SOFT_SPRITE_CATEGORIES.includes(c) || !existsSync(join(root, "assets", "incoming", CATEGORIES[c].folder)) || !existsSync(join(root, "assets", "approved", CATEGORIES[c].folder)));
   check(missingCats.length === 0, "new asset categories (foliage, ground, terrain, structures) and their folders exist" + (missingCats.length ? " (missing: " + missingCats.join(", ") + ")" : ""));
   check(PALETTE_OPTIONS.join(",") === "32,48,64", "palette conversion options are 32, 48 and 64 colors");
+  // Approved soft-sprite conversion defaults (quality investigation, 2026-12-22):
+  // area + unsharp -> gated shadow -> adaptive CIELAB palette 48 at 0.16 studs/px.
+  check(SOFT_SPRITE_DEFAULTS.downscale === "area-sharp" && SOFT_SPRITE_DEFAULTS.sharpen === 0.9 && SOFT_SPRITE_DEFAULTS.sharpenThreshold === 3, "soft sprite defaults use area downscale + sharpen 0.9 (threshold 3)");
+  check(SOFT_SPRITE_DEFAULTS.shadowMode === "gated" && SOFT_SPRITE_DEFAULTS.shadowTint === 0.55 && SOFT_SPRITE_DEFAULTS.shadowBands.join(",") === "0,48,96,144,192" && SOFT_SPRITE_DEFAULTS.shadowGap === 1, "soft sprite defaults use gated shadows (tint 0.55, bands 0/48/96/144/192, gap 1)");
+  check(SOFT_SPRITE_DEFAULTS.paletteMethod === "adaptive" && SOFT_SPRITE_DEFAULTS.paletteColors === 48 && PIXEL_STUDS === 0.16, "soft sprite defaults use the adaptive palette with 48 colors at 0.16 studs/px");
+  // Lobby island targets: 1.5x for every item, 2x for the hero items in rules.mjs.
+  try {
+    const lobbyLoaded = loadSheetMap(root, "lobby_island");
+    const items = lobbyLoaded.map ? lobbyLoaded.map.items : [];
+    const heroSet = new Set(LOBBY_ISLAND_HERO_IDS);
+    const scaleBad = items.filter((it) => {
+      const expected = heroSet.has(it.id) ? LOBBY_ISLAND_HERO_SCALE : LOBBY_ISLAND_DEFAULT_SCALE;
+      return it.scale !== expected || (heroSet.has(it.id) && it.hero !== true) || (!heroSet.has(it.id) && it.hero === true);
+    }).map((it) => it.id);
+    check(items.length === 64 && scaleBad.length === 0, "lobby_island targets use 1.5x (2x for " + LOBBY_ISLAND_HERO_IDS.length + " hero items)" + (scaleBad.length ? " (bad: " + scaleBad.join(", ") + ")" : ""));
+    const spot = { foliage_sakura_great: "160x160", foliage_sakura: "108x116", struct_fountain: "112x100", struct_arch: "60x80", struct_notice_board: "60x56", struct_crane: "60x80", ground_tile_grass: "72x36", ground_dock_set: "96x52", terrain_cliff_grass: "88x84" };
+    const spotBad = Object.entries(spot).filter(([id, size]) => {
+      const it = items.find((x) => x.id === id);
+      return !it || it.target.join("x") !== size || it.crop[2] <= it.target[0] || it.crop[3] <= it.target[1];
+    }).map(([id]) => id);
+    check(spotBad.length === 0, "lobby_island hero/spot target sizes match the approved 1.5x/2x rule and stay below the source crops" + (spotBad.length ? " (bad: " + spotBad.join(", ") + ")" : ""));
+    check(lobbyLoaded.map && lobbyLoaded.map.paletteColors === 48, "lobby_island sheet map uses palette 48");
+  } catch (err) {
+    check(false, "lobby_island target-size checks ran: " + err.message);
+  }
   // Sheet maps (concept sheet crops) must be valid.
   const sheetMaps = listSheetMaps(root);
   const badMaps = [];
