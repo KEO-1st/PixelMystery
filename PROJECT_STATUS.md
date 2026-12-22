@@ -1,21 +1,25 @@
 # PixelMystery - Project Status
 
-Last updated: 2026-12-22 (later session)
+Last updated: 2026-12-22 (verification session)
 
 ## Current state
 
-- **IN PROGRESS, NOT YET VERIFIED IN STUDIO**: pixel characters ON for all players in normal play,
-  first pixel-art world pass (plaza + lobby, placeholder code-generated art), custom hotbar with the
-  default Backpack disabled. Code is written and passes the static quick check (51 checks). Studio
-  MCP was not reachable in this session, so NO Studio deploy, live or multiplayer test ran for these
-  three changes. See DEVLOG.md top entry for the exact unverified list.
+- **VERIFIED IN STUDIO (2026-12-22)**: pixel characters ON for all players in normal play, first
+  pixel-art world pass (plaza + lobby, placeholder code-generated art), custom hotbar with the
+  default Backpack disabled and number keys blocked. Deployed (`ALL_OK=true`, 21 scripts); solo live
+  Play and 3-client `PM_Prototype` (258 checks) passed; no Luau compile/runtime errors or warnings
+  from project scripts. Still unverified: another player's equipped weapon sprite on a remote
+  client, isolated wall-occlusion capture, animation smoothness (see DEVLOG.md top entry).
 
 - **Playable prototype**: one full round loop works with 2-3 players in Studio multiplayer tests.
 - **Repository**: private GitHub repository `KEO-1st/PixelMystery`, branch `main`.
-- **Last verified test run**: 2026-12-22 round sequence pass: `PM_Prototype` 258 checks,
-  `PM_Overlay` PASS, live roulette/preparation/Q key test PASS. Pixel-art character prototype
-  live solo check (`PM_PixelChar`): sprite, 4-direction walk/idle, Q weapon sprite PASS. See DEVLOG.md.
-- **Art**: placeholder. **Sounds**: none. **New animations**: none yet.
+- **Last verified test run**: 2026-12-22 verification session: deploy `ALL_OK=true`; `PM_PixelChar`
+  live solo (sprite, 4-direction walk/idle, Q knife sprite, hotbar, number key blocked, pixel world
+  plaza + lobby, 0 script errors); `PM_Prototype` 258 checks passed (3 runs) with other players'
+  pixel sprites seen on a client. Earlier passes: `PM_Overlay` PASS, live roulette/preparation/Q PASS.
+  See DEVLOG.md.
+- **Art**: placeholder (code-generated pixel tiles/props and one character). **Sounds**: none.
+  **New animations**: only the 4-frame walk cycle; no attack/death animations yet.
 
 ## Completed and verified features
 
@@ -62,7 +66,24 @@ Client:
 - [x] Aim point matches the real mouse position (GUI inset subtracted).
 - [x] Placeholder attack effects: knife slash, gun tracer, hit flash.
 
-2.5D pixel-art character prototype (technical, off in normal play):
+2.5D pixel-art characters, world and hotbar (ON in normal play, verified 2026-12-22):
+
+- [x] Pixel characters for ALL players ON in normal play (opt-out attribute `false`), scale
+      0.16 studs/pixel, boots aligned to the floor, default nametag/health bar hidden. Solo and
+      multiplayer client checks: own billboard 6.4x6.4 with Pixelated EditableImage, 22/22 default
+      parts hidden; other players' billboards present and enabled on a client; 4-direction walk/idle
+      from real keyboard input; Q shows/hides the Knife sprite at the facing hand anchor.
+- [x] Pixel-art world first pass: plaza + lobby floors/walls/prop billboards from `PixelWorldArt`
+      (placeholder code-generated tiles, not final art) + external art hooks. Live check: zones
+      Plaza,Lobby; 2 floor surfaces, 60 wall surfaces, 21 prop billboards, 5 placeholder props
+      replaced; both billboards `AlwaysOnTop=false`.
+- [x] Custom hotbar: default Backpack CoreGui disabled (`backpackCoreGui=false`), `ManualActivationOnly`
+      on Tools (verified `manualOnly=true` on the equipped Knife; number key 1 does not equip or hide
+      it), minimal 3-slot hotbar with `setSlot` API, KNIFE HIDDEN/READY states.
+- [ ] (UNVERIFIED) Another player's equipped weapon sprite on a remote client (same code path as the
+      local player, verified there; remote equip windows were too short to catch).
+
+2.5D pixel-art character prototype (earlier pass):
 
 - [x] Rendering approach: the real character stays as an invisible gameplay proxy; the client draws an
       original 24x32 pixel-art character with a `BillboardGui` + `Pixelated` `ImageLabel` whose
@@ -73,12 +94,6 @@ Client:
       shown/hidden from `PM_Weapon` / `PM_WeaponEquipped` without redrawing the character.
 - [x] Skins as palette-only overrides (`Default`, `Moonlight`); same frames and hand anchors
       (verified: identical rects, only palette bytes differ).
-- [ ] (UNVERIFIED) Pixel characters for ALL players ON in normal play (opt-out attribute `false`),
-      scale set to 0.16 studs/pixel, boots aligned to the floor, default nametag/health bar hidden.
-- [ ] (UNVERIFIED) Pixel-art world first pass: plaza + lobby floors/walls/prop billboards from
-      `PixelWorldArt` (placeholder code-generated tiles, not final art) + external art hooks.
-- [ ] (UNVERIFIED) Custom hotbar: default Backpack CoreGui disabled, `ManualActivationOnly` on Tools,
-      minimal 3-slot hotbar with `setSlot` API.
 
 Testing and tooling:
 
@@ -98,12 +113,17 @@ Testing and tooling:
       (gun miss click, gun hit click), with screenshots captured.
 - [x] Live mid-round join tested with a server-created bot (spectator in round 2, Sheriff in round 3).
 - [x] Death overlay and result banners captured and checked (`tools/captures/`).
-- [x] Pixel prototype live solo test (`PM_PixelChar`): BillboardGui size 8x8 with EditableImage content,
-      22/22 default parts hidden, idle frames change, W/A/S/D move and switch direction
-      (up/left/down/right) with walk frames, first Q shows the Knife sprite at the hand and second Q
-      hides it; client log `scriptErrors=0`. Screenshots `tools/captures/pixel-char-idle.jpg`,
-      `pixel-char-weapon.jpg` inspected. `PixelArtData` atlas check: 96x256 character, 32x16 weapon,
-      4 dirs x 2 anims, 2 idle + 4 walk frames, skin rects identical, palette bytes differ.
+- [x] Pixel live tests (`PM_PixelChar`, 2026-12-22): BillboardGui 6.4x6.4 with EditableImage content,
+      22/22 default parts hidden, W/A/S/D move and switch direction (up/left/down/right) with walk
+      frames, Q shows/hides the Knife sprite at the facing hand anchor, number key 1 does nothing,
+      hotbar KNIFE HIDDEN/READY; client and server log `scriptErrors=0`. Screenshots
+      `tools/captures/pixel-char-idle.jpg`, `pixel-char-knife.jpg`,
+      `pixel-multiplayer-intermission.jpg` inspected (two pixel characters visible together in the
+      multiplayer lobby). Pixel world: Plaza + Lobby floors, 60 wall surfaces, 21 props.
+      `PixelArtData` atlas check: 96x256 character, 32x16 weapon, 4 dirs x 2 anims, 2 idle + 4 walk
+      frames, skin rects identical, palette bytes differ.
+- [x] Studio MCP access restored: a persistent `StudioMCP.exe` proxy on 127.0.0.1:13469 is needed
+      because `mcp.bat` exits after each tool call and Studio's 5 s poll misses it (see TESTING.md).
 - [x] Zero script errors in the tested client and server logs (Studio plugin noise ignored).
 - [x] Git repository, `.gitignore`, `.gitattributes`, quick check, regression runner, git sync helper.
 
@@ -113,8 +133,8 @@ Testing and tooling:
       character attributes (`PM_Weapon`, `PM_WeaponEquipped`) so pixel-art sprite layers can replace
       the placeholder Tools later, but those sprites do not exist yet.
 - [ ] Final pixel-art characters, tiles, map art and the Alabaster Dawn-style visual pass. Only one
-      code-generated prototype character exists; the Gun sprite, attack/death animations and the
-      multiplayer sprite layer are not verified yet.
+      code-generated prototype character exists; the Gun sprite on a remote player, attack/death
+      animations and rooms other than plaza + lobby are not done.
 - [ ] Sounds and new animations.
 - [ ] Cosmetics, shop, crates, monetization (intentionally deferred).
 - [ ] Joining cross-server, or a lobby for more than 3 players tested at scale.
@@ -128,9 +148,10 @@ Testing and tooling:
 - Live gun/knife/join tests need manual steps and are flaky because the Studio MCP connection can drop
   and `execute_luau` works only on the focused DataModel.
 - The map is a placeholder arena built by `tools/build-map.luau`.
-- The pixel-art character prototype was verified in solo live Play only; other clients seeing the
-  sprite, the Gun sprite placement, attack/death animations and map/lighting integration are not
-  verified. The billboard size is world-scaled in a simple way (not zoom-aware).
+- Pixel characters were verified in solo live Play and on a client in the 3-client test (other
+  players' sprites visible). Not yet verified: another player's equipped weapon sprite on a remote
+  client, isolated wall-occlusion capture, animation smoothness, Gun sprite placement. The billboard
+  size is world-scaled in a simple way (not zoom-aware).
 - `PixelMystery.rbxl` is a binary backup; changes in Studio are not saved to git until committed.
   Studio "Team Test" and local place notes have no version history.
 - Ammo is server-side only and resets each round.
@@ -145,16 +166,14 @@ Testing and tooling:
 
 ## Prioritized next tasks (suggested)
 
-1. **VERIFY the new work in Studio** (Studio MCP was unreachable): deploy with `node tools/deploy.mjs`,
-   run `PM_PixelChar` + `pixel-character-read.luau` + `pixel-world-read.luau` + screenshots, and a
-   `PM_Prototype` run to check other players' sprites and number-key blocking. Fix anything that fails.
-2. **Get real artwork** from Google Flow / Nano Banana (seamless 16x16 floor/wall tiles, 4x/8x export,
+1. **Get real artwork** from Google Flow / Nano Banana (seamless 16x16 floor/wall tiles, 4x/8x export,
    prop sheet in the `PROP_RECTS` layout), upload to Roblox and fill the `External*` hooks in
    `PixelWorldArt.luau`. Then extend the zone table to the other rooms.
-3. **Character art + animations**: final original character frames, attack/death animations, Gun anchor
-   check for every facing.
-4. **Results presentation** (Milestone 5) and **gameplay** (Milestone 4: coins, dropped gun, movement
-   penalty) after visual verification.
+2. **Character art + animations**: final original character frames, attack/death animations, Gun anchor
+   check for every facing; optional targeted check of a remote player's equipped weapon sprite and
+   an isolated wall-occlusion capture.
+3. **Results presentation** (Milestone 5) and **gameplay** (Milestone 4: coins, dropped gun, movement
+   penalty) after artwork/visual pass.
 5. **Weapon skins** as independent cosmetic layers (read `PM_Weapon`/`PM_WeaponEquipped`).
 6. **Real two-account join test** (Studio Team Test with two logged-in accounts, or published private
    test place) to verify the real Roblox login/join flow and the player list.

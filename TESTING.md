@@ -34,10 +34,11 @@ If you add a new script under `src/`, add it to the manifest or this check fails
 
 ## 2. Deploy to Studio
 
-Prerequisite: Roblox Studio is open on `PixelMystery.rbxl` (Edit mode) and the Studio MCP server is on.
+Prerequisite: Roblox Studio is open on `PixelMystery.rbxl` (Edit mode) and a persistent
+`StudioMCP.exe` proxy is listening on `127.0.0.1:13469` (see "Studio MCP reliability notes").
 
 ```
-node tools/deploy.mjs                 # all 19 scripts
+node tools/deploy.mjs                 # all 21 scripts
 node tools/deploy.mjs WeaponService   # one script (substring of local or Studio path)
 ```
 
@@ -243,7 +244,7 @@ Expected: `rawErrors=N scriptErrors=0 -> NO_SCRIPT_ERRORS`. Studio plugin noise
 ## Test harness details
 
 `src/tests/RunTest.server.luau` reads `StudioTestService:GetTestArgs()`. It does nothing in normal play.
-Known modes: `PM_Prototype`, `PM_Visual`, `PM_LiveGun`, `PM_LiveJoin`, `PM_Overlay`.
+Known modes: `PM_Prototype`, `PM_Visual`, `PM_LiveGun`, `PM_LiveJoin`, `PM_Overlay`, `PM_PixelChar`.
 
 - Each mode overrides `Config` values at start (intermission, round time, MinPlayers) for speed.
 - Role patches replace `RoleService.assign` **inside the test only**.
@@ -254,6 +255,13 @@ Known modes: `PM_Prototype`, `PM_Visual`, `PM_LiveGun`, `PM_LiveJoin`, `PM_Overl
 
 ## Studio MCP reliability notes
 
+- If `list_roblox_studios` returns `{"studios":[]}` while Studio is open, check that
+  `netstat -ano | grep 13469` shows LISTENING. Studio polls `http://localhost:13469/studio` every ~5 s;
+  its log shows `WebSocketTraceError ... ConnectFail` when no proxy is listening. `mcp.bat` starts
+  `StudioMCP.exe` only for the length of one tool call, so keep one proxy running in the background
+  while Studio is open:
+  `"$LOCALAPPDATA/Roblox/Versions/<version>/StudioMCP.exe"` (find `<version>` with `ls`). Then start
+  ONE Studio window on the place and wait for it to connect.
 - Use `tools/studio.mjs`, `tools/luau.mjs`, `tools/deploy.mjs`; they go through `tools/mcp-client.mjs`,
   which retries connection drops with jittered backoff.
 - `execute_luau` only acts on the **focused DataModel**. `tools/luau.mjs` waits up to 30 s for the
@@ -261,6 +269,11 @@ Known modes: `PM_Prototype`, `PM_Visual`, `PM_LiveGun`, `PM_LiveJoin`, `PM_Overl
   `waitForFocus("Server")` / `getFocusedDataModel()` from `tools/mcp-client.mjs`.
 - Prefer `waitFor(condition, { timeoutMs, intervalMs, label })` from `tools/mcp-client.mjs` or shell
   polling loops (`capture-watch.sh`, `live-join-check.sh`) over fixed `sleep`.
+- During multiplayer Play the focused view can stay on Server for 30-50 s before it moves to Client.
+  Client calls then fail with `Target is not reachable` while clients load; retry after
+  `get_studio_state` reports `Focused DataModel in the viewport: Client`.
+- `pixel-character-read.luau` can return `PM_PixelCharacter billboard: NOT FOUND` for a moment during
+  a respawn (character exists, billboard not attached yet). Wait a second and retry.
 - If Studio shows the wrong DataModel, click the Server/Client/Edit view in Studio or retry.
 - Known noise errors to ignore: `Failed to load plugin ... Assistant_...`, `Assistant plugin version`, `ContentId`.
 

@@ -4,9 +4,88 @@ Newest entries are at the top. Each entry says what changed, what was tested, th
 
 ---
 
+## 2026-12-22 (verification session) - Milestones 1-3 deployed and verified in Studio
+
+**Status: VERIFIED IN STUDIO (solo live Play + 3-client automated run). No code fixes were needed.**
+Milestones 4 and 5 were not started.
+
+### Studio MCP blocker: cause and fix
+
+- At session start no Roblox Studio process was running and `list_roblox_studios` returned
+  `{"studios":[]}`.
+- Studio logs (`%LOCALAPPDATA%\Roblox\logs`) showed
+  `[DFLog::WebSocketTraceError] ws: N url: http://localhost:13469/studio error: HttpError: ConnectFail`
+  every ~5 s. Studio is the client; the local MCP proxy `StudioMCP.exe` must listen on
+  `127.0.0.1:13469`.
+- `%LOCALAPPDATA%\Roblox\mcp.bat` starts `StudioMCP.exe` only for the short length of each tool call,
+  so Studio's ~5 s poll missed it. That is why the earlier three Studio windows were never listed.
+- Fix (no config or infrastructure change): start ONE persistent `StudioMCP.exe`
+  (`%LOCALAPPDATA%\Roblox\Versions\version-f4c79f07a7ec40d0\StudioMCP.exe`) in the background, then
+  launch ONE Studio window on `PixelMystery.rbxl`. `netstat` showed 13469 LISTENING and Studio
+  connected in ~25 s (Edit mode). Keep the proxy running while Studio is open.
+
+### Deployed
+
+- `node tools/deploy.mjs`: Studio ID found; 21 scripts deployed; `ALL_OK=true`, every length matched.
+
+### Verified in Studio
+
+- Solo Play (`PM_PixelChar`):
+  - `pixel-character-read.luau`: `gui=PM_PixelCharacter enabled=true size=6.4x6.4`, `skin=Default`,
+    `sprite=ImageLabel ... size=(24,32) pixelated=Enum.ResamplerMode.Pixelated`,
+    `spriteContent=...EditableImage`, `defaultParts=22 hidden=22 visible=[]`.
+  - Movement with real keyboard input: W -> `direction=up anim=walk frame=4`, A -> `left`,
+    S -> `down`, D -> `right`; release -> `anim=idle` and keeps the last facing.
+  - Weapon: `One` while hidden -> unchanged; Q -> `weaponSprite=Knife weaponLabel=visible=true
+    size=(10,14)` `attrWeapon=Knife attrEquipped=true`, hand anchor `pos=(0.425,0.425)` (right),
+    `(0.350,0.425)` (left), `(0.575,0.425)` (down/up); `One` while equipped -> unchanged; Q again ->
+    hidden. While equipped: `Char:Knife manualOnly=true`.
+  - Hotbar: `backpackCoreGui=false hotbarGui=true`; `hotbarWeapon=KNIFE`, `hotbarEquipped=false`
+    (HIDDEN) before Q, `true` (READY) after Q, EMPTY in PostRound. The screenshot shows the 3-slot bar
+    with the Q badge.
+  - Pixel world (`pixel-world-read.luau`): `zones=Plaza,Lobby floors=2 walls=12 props=21
+    replacedProps=5`; `floorSurfaces=2 wallSurfaces=60`; floor sample `canvas=(300,125)
+    pixelated=Enum.ResamplerMode.Pixelated ... EditableImage`; wall sample `canvas=(63,56) ...
+    Pixelated ... EditableImage`; 21 prop billboards, `alwaysOnTop=false`.
+  - Occlusion settings: character billboard and prop billboards both `AlwaysOnTop=false
+    LightInfluence=0`.
+  - Logs: Client `rawErrors=0 scriptErrors=0 -> NO_SCRIPT_ERRORS`; Server `rawErrors=0
+    scriptErrors=0 -> NO_SCRIPT_ERRORS`. Studio `get_console_output` showed only the known `ContentId`
+    noise and the test print; the Studio log has no warnings/errors from project scripts.
+  - Screenshots inspected: `pixel-char-idle.jpg` (chibi on the styled plaza, no 3D avatar),
+    `pixel-char-knife.jpg` (Knife in hand, READY hotbar, "Knife equipped. Q hides it.").
+- Multiplayer (3 simulated clients, `PM_Prototype`):
+  - `PASS: 258 checks passed` on all three runs this session (combat rules, hidden/equipped weapon,
+    Q equip, knife kill, gun shot, role flow, join/leave, server log no script errors).
+  - Client view (Player1): `otherPlayers=2 [Player2: dir=down anim=idle frame=1 weapon=none
+    enabled=true; Player3: dir=down anim=idle frame=1 weapon=none enabled=true]`; own billboard also
+    present; hotbar active, `backpackCoreGui=false`, `hotbarWeapon=none` in intermission.
+  - Screenshot `pixel-multiplayer-intermission.jpg` shows two pixel characters together in the styled
+    lobby.
+
+### Not verified yet
+
+- Another player's EQUIPPED weapon sprite on a remote client: the equip windows in `PM_Prototype` are
+  1-3 s and the Client view was not in focus during them. The remote path uses the same
+  `updateWeaponSprite` function verified for the local player; remote billboards and replicated
+  attributes were observed (`weapon=none` while hidden).
+- Wall occlusion was verified by billboard settings (`AlwaysOnTop=false`) and by screenshots, not by
+  an isolated behind-a-wall capture.
+- Animation smoothness (frame changes were observed, not motion).
+- MCP focus caveat: `execute_luau` works only on the focused view. During playtests the Server view
+  sometimes stayed focused for 30-50 s before Client, and Client calls failed with `Target is not
+  reachable` while the clients loaded; retry after focus switches.
+
+### Next
+
+- Real artwork for world tiles/props, then extend `ZONES`; optional targeted check of the remote
+  equipped weapon sprite. MCP access needs the persistent `StudioMCP.exe` (see TESTING.md).
+
+---
+
 ## 2026-12-22 (later session) - Milestones 1-3 code: characters for all players, pixel world pass, custom hotbar
 
-**Status: CODE WRITTEN, NOT VERIFIED IN STUDIO.** Studio MCP returned `No Studio instance found`
+**Status: CODE WRITTEN, NOT VERIFIED IN STUDIO at the time; verified in the next session above.** Studio MCP returned `No Studio instance found`
 (three Roblox Studio processes were open on the place but not reachable by the MCP launcher), so no
 deploy, live Play, or multiplayer test ran. Only `node tools/quick-check.mjs` ran: `PASS: 51 quick
 checks passed` (manifest + secret scan). Treat the list below as implemented-but-unverified.
