@@ -5,6 +5,45 @@ import { createInterface } from "node:readline";
 const BAT = `${process.env.LOCALAPPDATA}\\Roblox\\mcp.bat`;
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Transient Studio MCP failures: connection drops or a call that timed out.
+const TRANSIENT_RE = /No Roblox Studio instances|MCP process exited|timeout waiting|Connection failed|ECONNRESET|ECONNREFUSED/i;
+
+// Polls a synchronous or async condition until it is truthy or the timeout ends.
+// Prefer this over fixed sleeps when waiting for a game or Studio state.
+export async function waitFor(condition, { timeoutMs = 60000, intervalMs = 250, label = "condition" } = {}) {
+  const start = Date.now();
+  for (;;) {
+    let value = false;
+    try {
+      value = await condition();
+    } catch {
+      value = false;
+    }
+    if (value) return value;
+    if (Date.now() - start >= timeoutMs) {
+      throw new Error(`TIMEOUT waiting for: ${label} (${timeoutMs}ms)`);
+    }
+    await sleep(intervalMs);
+  }
+}
+
+// Returns the DataModel name (Edit, Client or Server) that Studio reports as
+// focused in the viewport. execute_luau only acts on the focused DataModel.
+export async function getFocusedDataModel() {
+  const res = await callTool("get_studio_state", {});
+  const match = res.text.match(/Focused DataModel in the viewport:\s*([A-Za-z]+)/);
+  return match ? match[1] : null;
+}
+
+// Polls until the wanted DataModel is focused (or the timeout ends).
+export async function waitForFocus(datamodel, timeoutMs = 60000) {
+  return waitFor(async () => (await getFocusedDataModel()) === datamodel, {
+    timeoutMs,
+    intervalMs: 300,
+    label: `${datamodel} DataModel focused in Studio viewport`,
+  });
+}
+
 function openSession() {
   const child = spawn("cmd.exe", ["/c", BAT], {
     stdio: ["pipe", "pipe", "pipe"],
@@ -129,16 +168,16 @@ export async function callTool(tool, args = {}, opts = {}) {
     }
     if (res.error) {
       lastText = "RPC ERROR: " + JSON.stringify(res.error);
-      if (/No Roblox Studio instances/i.test(lastText)) {
-        await sleep(800);
+      if (TRANSIENT_RE.test(lastText)) {
+        await sleep(600 + Math.floor(Math.random() * 600));
         continue;
       }
       return { text: lastText, isError: true };
     }
     const text = extractText(res);
-    if (/No Roblox Studio instances are connected/i.test(text)) {
+    if (TRANSIENT_RE.test(text)) {
       lastText = text;
-      await sleep(900);
+      await sleep(700 + Math.floor(Math.random() * 600));
       continue;
     }
     return { text, isError: !!res.result?.isError };
@@ -167,8 +206,28 @@ export async function resolveStudioId() {
   throw new Error("No Studio instance found. Last response: " + lastText.slice(0, 200));
 }
 
-export async function executeLuau(code, datamodel = "Edit", { studioId, timeoutSec = 240 } = {}) {
+// Runs Luau in the wanted DataModel. In Play mode execute_luau only acts on the
+// focused DataModel, so wait for the focus first and retry when the focus moved.
+export async function executeLuau(code, datamodel = "Edit", { studioId, timeoutSec = 240, waitFocus = true } = {}) {
   const sid = studioId ?? (await resolveStudioId());
+  if (waitFocus && datamodel !== "Edit") {
+    try {
+      await waitForFocus(datamodel, 30000);
+    } catch {
+      // Fall through: the call below reports the real state.
+    }
+  }
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const res = await callTool(
+      "execute_luau",
+      { studio_id: sid, code, datamodel_type: datamodel, timeout: timeoutSec },
+      { timeoutSec }
+    );
+    if (datamodel === "Edit" || !/DataModel|not focused|not available/i.test(res.text)) {
+      return res;
+    }
+    await sleep(400);
+  }
   return callTool(
     "execute_luau",
     { studio_id: sid, code, datamodel_type: datamodel, timeout: timeoutSec },

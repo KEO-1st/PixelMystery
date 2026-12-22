@@ -1,0 +1,195 @@
+# PixelMystery - Testing Guide
+
+Tests are split into tiers. Run the smallest tier that covers your change.
+Do not repeat expensive multiplayer tests for unrelated changes.
+
+## Quick reference
+
+| Tier | Command | Time | Needs Studio | Use when |
+|---|---|---|---|---|
+| 1. Quick static check | `node tools/quick-check.mjs` | seconds | no | any change; run before every commit |
+| 2. Deploy check | `node tools/deploy.mjs [filter]` | ~10-20 s | yes, Edit mode | after editing any `src/` file |
+| 3. Automated regression | `bash tools/run-regression.sh` | 3-5 min | yes | round flow, roles, combat, win rules, joins/leaves changed |
+| 4. Visual overlay test | `bash tools/run-regression.sh --all` (+ watcher) | 2-4 min extra | yes | HUD, overlay, banner, camera changes |
+| 5. Live input tests | manual, see below | 2-4 min | yes, live Play | real mouse aim, grip, mid-round join changed |
+| 6. Live log check | `node tools/luau.mjs tools/log-check.luau Server` (and `Client`) | seconds | yes, during Play | after any live test |
+
+Automated results go to `tools/mp-out.txt` and `tools/overlay-out.txt` (git-ignored; saved only locally).
+
+## 1. Quick static check (no Studio)
+
+```
+node tools/quick-check.mjs
+```
+
+Checks (expected: `PASS: 38 quick checks passed`):
+
+- every file in the `tools/deploy.mjs` manifest exists,
+- every `src/**/*.luau` file is in the manifest,
+- every test mode named in `tools/*.luau` exists in `RunTest.server.luau` `KNOWN_MODES`,
+- no obvious secret keys in tracked files,
+- prints whether the git tree is clean.
+
+If you add a new script under `src/`, add it to the manifest or this check fails.
+
+## 2. Deploy to Studio
+
+Prerequisite: Roblox Studio is open on `PixelMystery.rbxl` (Edit mode) and the Studio MCP server is on.
+
+```
+node tools/deploy.mjs                 # all 15 scripts
+node tools/deploy.mjs WeaponService   # one script (substring of local or Studio path)
+```
+
+Expected: `Cleanup: removed N`, `OK  game....` for each file, and `ALL_OK=true` at the end.
+Exit code 0 means all scripts exist and have the expected length.
+
+Save the place after verified changes: `node tools/studio.mjs save_place '{}'`
+Expected: `Saved to the local place file`.
+
+Other helpers:
+
+- `node tools/studio.mjs --list` - list Studio MCP tools.
+- `node tools/studio.mjs get_studio_state '{}'` - shows focused DataModel (`Edit`, `Client`, `Server`).
+- `node tools/luau.mjs <file.luau> [Edit|Server|Client] [timeoutSec]` - run a Luau file in Studio.
+
+## 3. Automated regression test (`PM_Prototype`)
+
+This is the main regression suite: 3 simulated clients, all roles and rules, run through the server.
+
+```
+bash tools/run-regression.sh
+```
+
+or directly:
+
+```
+node tools/luau.mjs tools/run-multiplayer-test.luau Edit 380 > tools/mp-out.txt 2>&1
+tail -c 1200 tools/mp-out.txt
+```
+
+Expected: **`PASS: 116 checks passed`** (the number grows if checks are added; never remove checks to
+make it pass). Takes 3-5 minutes; the harness has a 320 s timeout.
+
+What it covers, in order:
+
+- Intermission: 3 players in lobby, no roles, no weapons.
+- R1 Killer route: spawn, Knife/Gun given, Innocent attack ignored, knife kill, knife cooldown,
+  Killer kills Sheriff -> KILLER WINS banner hold, return to lobby, roles cleared, old body removed.
+- R2 Innocents route: miss shot uses a bullet, gun cooldown, Innocent ignored, Sheriff shoots Killer ->
+  INNOCENTS WIN, return to lobby.
+- R3 timeout: round timer runs out -> Innocents win, reason "Time ran out".
+- R4 visual round: focused client is the Innocent, dies first (round continues), then Sheriff kills
+  Killer -> Innocents win; result hold for the watcher.
+- R5 Sheriff leaves mid-round: living Innocent promoted to Sheriff with full-ammo Gun, round continues,
+  promoted Sheriff shoots Killer -> Innocents win.
+- R6 Killer leaves mid-round (2 players): Innocents win, reason counts the Killer as eliminated.
+- Server log has no script errors (plugin noise ignored).
+
+Optional watcher for screenshots during R1 (`killer_result`) and R4 (`dead`, `result`):
+
+```
+bash tools/capture-watch.sh 190        # run in a second terminal, in parallel
+```
+
+Screenshots are written to `tools/captures/` through `tools/capture.mjs`. Reference results:
+`death-overlay.jpg`, `innocents-banner.jpg`, `killer-banner.jpg`, `innocents-live.jpg`.
+
+## 4. Visual overlay test (`PM_Overlay`)
+
+```
+node tools/luau.mjs tools/run-multiplayer-overlay.luau Edit 230 > tools/overlay-out.txt 2>&1
+tail -c 1200 tools/overlay-out.txt
+```
+
+Expected: `PASS: overlay test | focused=<Player> | killer=<Player> | sheriff=<Player> | death overlay and Innocents win banner were shown`.
+Harness details: intermission 25 s (time for the watcher focus signal), holds the `dead` stage 30 s and the
+`result` stage 28 s, 180 s internal timeout.
+
+Run the watcher in parallel: `bash tools/capture-watch.sh 190`.
+It polls the focused DataModel, sends the focus signal when the `need_focus` stage appears, saves
+screenshots with `tools/capture.mjs`, and reads the HUD with `tools/client-read.luau`.
+
+## 5. Live input and join tests (manual, live Play session)
+
+These exercise the real client: actual mouse input, camera aim, weapon grip and the mid-round join.
+They are the most flaky tests because Studio MCP calls can drop and `execute_luau` only acts on the
+focused DataModel. Always check `get_studio_state` and poll for the real condition instead of sleeping
+a fixed time.
+
+### 5a. Live gun test (`PM_LiveGun`: real player = Sheriff, one bot = Killer)
+
+1. Edit mode: `node tools/luau.mjs tools/run-play-gun.luau Edit 300` (starts a Play session; wait for
+   `ROUND 1` in the HUD, intermission 6 s).
+2. Create the bot in the **Server** DataModel (focus Server first if needed):
+   `node tools/luau.mjs tools/live-create-bot.luau Server 25`
+   The bot is created with UserId 0, name `Player`, in the lobby. Only one bot per session.
+3. Teleport the bot near the player and find it on screen:
+   `node tools/luau.mjs tools/live-teleport.luau Server 25` then `node tools/luau.mjs tools/probe-client.luau Client 25`.
+4. Real mouse click with the **Client** DataModel:
+   `node tools/studio.mjs user_mouse_input '{"datamodel_type":"Client","actions":[{"action":"moveTo","x":276,"y":289},{"action":"wait","wait_time_ms":150},{"action":"mouseButtonClick","mouse_button":"left"},{"action":"wait","wait_time_ms":500}]}'`
+5. Check results: `node tools/luau.mjs tools/client-read.luau Client 25` (HUD text, ammo, state) and
+   `node tools/luau.mjs tools/inspect-server.luau Server 25`.
+6. `bash tools/live-click.sh <name>` automates steps 3-4-5 with a screenshot.
+
+Expected: a miss click gives a `GunShot` event, ammo goes 3 -> 2, nobody dies. A hit click on the bot
+gives a `GunShot` hit, toast "Player was eliminated.", INNOCENTS WIN banner.
+
+### 5b. Live join test (`PM_LiveJoin`: round 1 solo as Killer, bot joins mid-round as Sheriff)
+
+1. `node tools/luau.mjs tools/run-play-join.luau Edit 300`
+2. `bash tools/live-join-check.sh` (waits for ROUND 1, creates the bot mid-round, watches round 2).
+
+Expected: the bot waits in the lobby (about `(0, 3.1, 76)`), no tools, no role, HUD alive count stays
+`1 / 2` for the rest of round 1. In round 2 the bot is in the arena as Sheriff with the Gun and HUD
+shows `2 / 2`.
+
+### 5c. Solo visual test (`PM_Visual`)
+
+`node tools/luau.mjs tools/run-play-visual.luau Edit 300` starts a solo round as Killer (MinPlayers 1,
+3 s intermission) to inspect the arena, HUD and first-person view quickly.
+
+### 5d. Grip check
+
+`node tools/luau.mjs tools/live-knife-check.luau Server 25` during a round prints the bot's Knife and
+its hand `RightGrip` weld. Expected: `RightGrip` Weld exists with Part0=RightHand, Part1=Handle, and the
+Knife stays in the hand for the whole round.
+
+### 5e. Log check
+
+During or right after Play:
+`node tools/luau.mjs tools/log-check.luau Server 25` and `node tools/luau.mjs tools/log-check.luau Client 25`.
+Expected: `rawErrors=N scriptErrors=0 -> NO_SCRIPT_ERRORS`. Studio plugin noise
+(`Failed to load plugin ... Assistant_...`, `Assistant plugin version`, `ContentId`) is ignored on purpose.
+
+## Test harness details
+
+`src/tests/RunTest.server.luau` reads `StudioTestService:GetTestArgs()`. It does nothing in normal play.
+Known modes: `PM_Prototype`, `PM_Visual`, `PM_LiveGun`, `PM_LiveJoin`, `PM_Overlay`.
+
+- Each mode overrides `Config` values at start (intermission, round time, MinPlayers) for speed.
+- Role patches replace `RoleService.assign` **inside the test only**.
+- `PM_FOCUS` string on the `Attack` remote tells the harness which client the watcher captures.
+- Stages are published as the `PM_Stage` attribute on `workspace` (`need_focus`, `dead`, `result`,
+  `killer_result`); the watcher reacts to them.
+- Failures call `StudioTestService:EndTest("FAIL: ...")` with a log tail.
+
+## Studio MCP reliability notes
+
+- Use `tools/studio.mjs`, `tools/luau.mjs`, `tools/deploy.mjs`; they go through `tools/mcp-client.mjs`,
+  which retries connection drops with jittered backoff.
+- `execute_luau` only acts on the **focused DataModel**. `tools/luau.mjs` waits up to 30 s for the
+  requested DataModel focus and retries when the result reports a DataModel problem. For raw calls use
+  `waitForFocus("Server")` / `getFocusedDataModel()` from `tools/mcp-client.mjs`.
+- Prefer `waitFor(condition, { timeoutMs, intervalMs, label })` from `tools/mcp-client.mjs` or shell
+  polling loops (`capture-watch.sh`, `live-join-check.sh`) over fixed `sleep`.
+- If Studio shows the wrong DataModel, click the Server/Client/Edit view in Studio or retry.
+- Known noise errors to ignore: `Failed to load plugin ... Assistant_...`, `Assistant plugin version`, `ContentId`.
+
+## Adding a new test
+
+- Add server-side checks to `PM_Prototype` inside `runTest()` in `src/tests/RunTest.server.luau`
+  using `check(condition, "message")` and `waitFor(...)`. Keep the existing checks.
+- Add a new test mode only if it needs its own setup; add the name to `KNOWN_MODES`, then run
+  `node tools/quick-check.mjs`.
+- After deploying, run the smallest tier that covers the change.
