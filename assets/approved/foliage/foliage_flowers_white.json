@@ -1,0 +1,24 @@
+{
+  "pixelSize": [
+    27,
+    21
+  ],
+  "downscale": "area-sharp",
+  "sharpen": 0.9,
+  "sharpenThreshold": 3,
+  "fit": "contain",
+  "align": "bottom",
+  "shadowMode": "gated",
+  "paletteMethod": "adaptive",
+  "sheet": "sheetmaps/lobby_island.json",
+  "crop": [
+    1316,
+    589,
+    105,
+    80
+  ],
+  "source": "reference/lobby_environment_sheet.png",
+  "notes": "Low white flower clump",
+  "scale": 1.5,
+  "paletteColors": 48
+}

@@ -250,7 +250,12 @@ Sheet map commands (none of them approves, processes or uploads anything by itse
 | `detect-sheet <png> [map-id]` | Finds separate objects from the alpha channel of a sheet (dilation + connected areas) and prints the crops. With `map-id` it writes a draft map to `assets/sheetmaps/<map-id>.json` that you then rename and size. |
 
 The current lobby map is `assets/sheetmaps/lobby_island.json` (64 items cut from the environment
-sheet). Missing artwork that is not on the sheet is listed with prompts in `assets/MISSING_ASSETS.md`.
+sheet). All 64 crops were extracted to `incoming/`, approved by the user and processed
+(2026-12-22) into `processed/{foliage,ground,terrain,structures}/` with 4x upload copies in
+`processed/roblox/IMPORT.md`; they are **not uploaded or linked yet** (upload waits for the
+user's approval). Approved sources remain in `assets/approved/` so any asset can be replaced and
+reprocessed. Missing artwork that is not on the sheet is listed with prompts in
+`assets/MISSING_ASSETS.md`.
 
 ### Quality investigation tooling (approved and integrated)
 

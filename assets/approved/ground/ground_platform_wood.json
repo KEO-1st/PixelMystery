@@ -1,0 +1,25 @@
+{
+  "pixelSize": [
+    64,
+    44
+  ],
+  "downscale": "area-sharp",
+  "sharpen": 0.9,
+  "sharpenThreshold": 3,
+  "fit": "contain",
+  "align": "bottom",
+  "shadowMode": "gated",
+  "paletteMethod": "adaptive",
+  "sheet": "sheetmaps/lobby_island.json",
+  "crop": [
+    2443,
+    781,
+    203,
+    140
+  ],
+  "source": "reference/lobby_environment_sheet.png",
+  "notes": "Raised wooden dock platform on legs",
+  "scale": 2,
+  "hero": true,
+  "paletteColors": 48
+}

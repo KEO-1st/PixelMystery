@@ -1,0 +1,24 @@
+{
+  "pixelSize": [
+    42,
+    24
+  ],
+  "downscale": "area-sharp",
+  "sharpen": 0.9,
+  "sharpenThreshold": 3,
+  "fit": "contain",
+  "align": "bottom",
+  "shadowMode": "gated",
+  "paletteMethod": "adaptive",
+  "sheet": "sheetmaps/lobby_island.json",
+  "crop": [
+    2118,
+    724,
+    165,
+    91
+  ],
+  "source": "reference/lobby_environment_sheet.png",
+  "notes": "Three wooden planks / small ramp",
+  "scale": 1.5,
+  "paletteColors": 48
+}

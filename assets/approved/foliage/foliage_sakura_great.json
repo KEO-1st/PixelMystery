@@ -1,0 +1,25 @@
+{
+  "pixelSize": [
+    160,
+    160
+  ],
+  "downscale": "area-sharp",
+  "sharpen": 0.9,
+  "sharpenThreshold": 3,
+  "fit": "contain",
+  "align": "bottom",
+  "shadowMode": "gated",
+  "paletteMethod": "adaptive",
+  "sheet": "sheetmaps/lobby_island.json",
+  "crop": [
+    57,
+    35,
+    471,
+    464
+  ],
+  "source": "reference/lobby_environment_sheet.png",
+  "notes": "Great pink sakura with hanging blossoms and wide roots (pond terrace landmark)",
+  "scale": 2,
+  "hero": true,
+  "paletteColors": 48
+}

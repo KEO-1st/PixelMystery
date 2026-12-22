@@ -1,0 +1,25 @@
+{
+  "pixelSize": [
+    96,
+    52
+  ],
+  "downscale": "area-sharp",
+  "sharpen": 0.9,
+  "sharpenThreshold": 3,
+  "fit": "contain",
+  "align": "bottom",
+  "shadowMode": "gated",
+  "paletteMethod": "adaptive",
+  "sheet": "sheetmaps/lobby_island.json",
+  "crop": [
+    2118,
+    776,
+    295,
+    164
+  ],
+  "source": "reference/lobby_environment_sheet.png",
+  "notes": "Dock pieces: small ramp and raised wooden deck with legs",
+  "scale": 2,
+  "hero": true,
+  "paletteColors": 48
+}

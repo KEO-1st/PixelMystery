@@ -1,0 +1,24 @@
+{
+  "pixelSize": [
+    30,
+    18
+  ],
+  "downscale": "area-sharp",
+  "sharpen": 0.9,
+  "sharpenThreshold": 3,
+  "fit": "contain",
+  "align": "bottom",
+  "shadowMode": "gated",
+  "paletteMethod": "adaptive",
+  "sheet": "sheetmaps/lobby_island.json",
+  "crop": [
+    2509,
+    1077,
+    125,
+    73
+  ],
+  "source": "reference/lobby_environment_sheet.png",
+  "notes": "Pebble scatter (merges the 3 tiny pebble fragments)",
+  "scale": 1.5,
+  "paletteColors": 48
+}

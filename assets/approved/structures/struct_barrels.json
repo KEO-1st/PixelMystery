@@ -1,0 +1,24 @@
+{
+  "pixelSize": [
+    33,
+    30
+  ],
+  "downscale": "area-sharp",
+  "sharpen": 0.9,
+  "sharpenThreshold": 3,
+  "fit": "contain",
+  "align": "bottom",
+  "shadowMode": "gated",
+  "paletteMethod": "adaptive",
+  "sheet": "sheetmaps/lobby_island.json",
+  "crop": [
+    1407,
+    1339,
+    132,
+    116
+  ],
+  "source": "reference/lobby_environment_sheet.png",
+  "notes": "Two wooden barrels",
+  "scale": 1.5,
+  "paletteColors": 48
+}

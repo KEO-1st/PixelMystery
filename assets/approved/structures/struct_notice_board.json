@@ -1,0 +1,25 @@
+{
+  "pixelSize": [
+    60,
+    56
+  ],
+  "downscale": "area-sharp",
+  "sharpen": 0.9,
+  "sharpenThreshold": 3,
+  "fit": "contain",
+  "align": "bottom",
+  "shadowMode": "gated",
+  "paletteMethod": "adaptive",
+  "sheet": "sheetmaps/lobby_island.json",
+  "crop": [
+    1712,
+    1286,
+    181,
+    162
+  ],
+  "source": "reference/lobby_environment_sheet.png",
+  "notes": "Notice board with blue arched roof and papers",
+  "scale": 2,
+  "hero": true,
+  "paletteColors": 48
+}

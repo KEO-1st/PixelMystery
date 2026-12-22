@@ -1,0 +1,24 @@
+{
+  "pixelSize": [
+    27,
+    27
+  ],
+  "downscale": "area-sharp",
+  "sharpen": 0.9,
+  "sharpenThreshold": 3,
+  "fit": "contain",
+  "align": "bottom",
+  "shadowMode": "gated",
+  "paletteMethod": "adaptive",
+  "sheet": "sheetmaps/lobby_island.json",
+  "crop": [
+    1178,
+    565,
+    103,
+    111
+  ],
+  "source": "reference/lobby_environment_sheet.png",
+  "notes": "Yellow daisy clump",
+  "scale": 1.5,
+  "paletteColors": 48
+}

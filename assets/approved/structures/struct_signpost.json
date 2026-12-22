@@ -1,0 +1,24 @@
+{
+  "pixelSize": [
+    24,
+    39
+  ],
+  "downscale": "area-sharp",
+  "sharpen": 0.9,
+  "sharpenThreshold": 3,
+  "fit": "contain",
+  "align": "bottom",
+  "shadowMode": "gated",
+  "paletteMethod": "adaptive",
+  "sheet": "sheetmaps/lobby_island.json",
+  "crop": [
+    1587,
+    1295,
+    94,
+    158
+  ],
+  "source": "reference/lobby_environment_sheet.png",
+  "notes": "Wooden signpost with two boards and grass",
+  "scale": 1.5,
+  "paletteColors": 48
+}

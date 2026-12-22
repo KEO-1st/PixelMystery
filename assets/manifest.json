@@ -1,8 +1,2770 @@
 {
   "version": 1,
   "robloxScale": 4,
-  "assets": {},
-  "updatedAt": "2026-12-22T13:33:24.487Z",
+  "assets": {
+    "foliage_bush": {
+      "id": "foliage_bush",
+      "category": "foliage",
+      "key": "bush",
+      "source": "approved/foliage/foliage_bush.png",
+      "sidecar": "approved/foliage/foliage_bush.json",
+      "sourceSha256": "c59953174fb455d91dbc4473aa176c12a2756f99386c201625b9d35d91582cd3",
+      "sourceSize": [
+        142,
+        133
+      ],
+      "pixelSize": [
+        36,
+        33
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/foliage/foliage_bush.png",
+        "nativeSize": [
+          36,
+          33
+        ],
+        "roblox": "processed/roblox/foliage_bush@4x.png",
+        "robloxSize": [
+          144,
+          132
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 28,
+      "bandedPixels": 28,
+      "hardenedPixels": 253,
+      "keptAlpha": 0
+    },
+    "foliage_bush_cluster": {
+      "id": "foliage_bush_cluster",
+      "category": "foliage",
+      "key": "bush_cluster",
+      "source": "approved/foliage/foliage_bush_cluster.png",
+      "sidecar": "approved/foliage/foliage_bush_cluster.json",
+      "sourceSha256": "d0d6cee84c73461d4f73226e4b84b92452e3a1aa9d92b5b081638b075d82632a",
+      "sourceSize": [
+        204,
+        148
+      ],
+      "pixelSize": [
+        51,
+        36
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/foliage/foliage_bush_cluster.png",
+        "nativeSize": [
+          51,
+          36
+        ],
+        "roblox": "processed/roblox/foliage_bush_cluster@4x.png",
+        "robloxSize": [
+          204,
+          144
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 55,
+      "bandedPixels": 55,
+      "hardenedPixels": 326,
+      "keptAlpha": 0
+    },
+    "foliage_bush_small": {
+      "id": "foliage_bush_small",
+      "category": "foliage",
+      "key": "bush_small",
+      "source": "approved/foliage/foliage_bush_small.png",
+      "sidecar": "approved/foliage/foliage_bush_small.json",
+      "sourceSha256": "698cb1b563eb03279ed8071e495b73d7db43ec3c7424b4ee55ba531cfb574ba0",
+      "sourceSize": [
+        103,
+        90
+      ],
+      "pixelSize": [
+        27,
+        24
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/foliage/foliage_bush_small.png",
+        "nativeSize": [
+          27,
+          24
+        ],
+        "roblox": "processed/roblox/foliage_bush_small@4x.png",
+        "robloxSize": [
+          108,
+          96
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 12,
+      "bandedPixels": 12,
+      "hardenedPixels": 193,
+      "keptAlpha": 0
+    },
+    "foliage_cherry_weeping": {
+      "id": "foliage_cherry_weeping",
+      "category": "foliage",
+      "key": "cherry_weeping",
+      "source": "approved/foliage/foliage_cherry_weeping.png",
+      "sidecar": "approved/foliage/foliage_cherry_weeping.json",
+      "sourceSha256": "8fd0f1594f682d953b71d2f555421b246d68fe50e7048687be442b228851852a",
+      "sourceSize": [
+        234,
+        281
+      ],
+      "pixelSize": [
+        80,
+        96
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/foliage/foliage_cherry_weeping.png",
+        "nativeSize": [
+          80,
+          96
+        ],
+        "roblox": "processed/roblox/foliage_cherry_weeping@4x.png",
+        "robloxSize": [
+          320,
+          384
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 86,
+      "bandedPixels": 86,
+      "hardenedPixels": 1547,
+      "keptAlpha": 0
+    },
+    "foliage_fern": {
+      "id": "foliage_fern",
+      "category": "foliage",
+      "key": "fern",
+      "source": "approved/foliage/foliage_fern.png",
+      "sidecar": "approved/foliage/foliage_fern.json",
+      "sourceSha256": "a363e5cbeb74b17227d1e0500661ba83bcf7a7c850b139079660d0b21bd8468a",
+      "sourceSize": [
+        161,
+        122
+      ],
+      "pixelSize": [
+        42,
+        30
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/foliage/foliage_fern.png",
+        "nativeSize": [
+          42,
+          30
+        ],
+        "roblox": "processed/roblox/foliage_fern@4x.png",
+        "robloxSize": [
+          168,
+          120
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 46,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 94,
+      "bandedPixels": 94,
+      "hardenedPixels": 655,
+      "keptAlpha": 0
+    },
+    "foliage_flowers_pink": {
+      "id": "foliage_flowers_pink",
+      "category": "foliage",
+      "key": "flowers_pink",
+      "source": "approved/foliage/foliage_flowers_pink.png",
+      "sidecar": "approved/foliage/foliage_flowers_pink.json",
+      "sourceSha256": "f104f33f2a3ec0ad5b6b4c01ad4f95aed794c6223618c61b686d22613e8923af",
+      "sourceSize": [
+        152,
+        132
+      ],
+      "pixelSize": [
+        39,
+        33
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/foliage/foliage_flowers_pink.png",
+        "nativeSize": [
+          39,
+          33
+        ],
+        "roblox": "processed/roblox/foliage_flowers_pink@4x.png",
+        "robloxSize": [
+          156,
+          132
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 11,
+      "bandedPixels": 11,
+      "hardenedPixels": 252,
+      "keptAlpha": 0
+    },
+    "foliage_flowers_pink_small": {
+      "id": "foliage_flowers_pink_small",
+      "category": "foliage",
+      "key": "flowers_pink_small",
+      "source": "approved/foliage/foliage_flowers_pink_small.png",
+      "sidecar": "approved/foliage/foliage_flowers_pink_small.json",
+      "sourceSha256": "332445f85ab257920b1fa681e4a30d2547e3e3592d62cf94f21811ffbea47723",
+      "sourceSize": [
+        143,
+        104
+      ],
+      "pixelSize": [
+        36,
+        27
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/foliage/foliage_flowers_pink_small.png",
+        "nativeSize": [
+          36,
+          27
+        ],
+        "roblox": "processed/roblox/foliage_flowers_pink_small@4x.png",
+        "robloxSize": [
+          144,
+          108
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 10,
+      "bandedPixels": 10,
+      "hardenedPixels": 383,
+      "keptAlpha": 0
+    },
+    "foliage_flowers_purple": {
+      "id": "foliage_flowers_purple",
+      "category": "foliage",
+      "key": "flowers_purple",
+      "source": "approved/foliage/foliage_flowers_purple.png",
+      "sidecar": "approved/foliage/foliage_flowers_purple.json",
+      "sourceSha256": "f2294b092ed2e2db440ad8f4667b601b753b12da649ad7e3b0a83367c74564a2",
+      "sourceSize": [
+        151,
+        133
+      ],
+      "pixelSize": [
+        39,
+        33
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/foliage/foliage_flowers_purple.png",
+        "nativeSize": [
+          39,
+          33
+        ],
+        "roblox": "processed/roblox/foliage_flowers_purple@4x.png",
+        "robloxSize": [
+          156,
+          132
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 32,
+      "bandedPixels": 32,
+      "hardenedPixels": 256,
+      "keptAlpha": 0
+    },
+    "foliage_flowers_white": {
+      "id": "foliage_flowers_white",
+      "category": "foliage",
+      "key": "flowers_white",
+      "source": "approved/foliage/foliage_flowers_white.png",
+      "sidecar": "approved/foliage/foliage_flowers_white.json",
+      "sourceSha256": "fa79049a0a936bdce55601c76b34e63ef71c1a7560eaacb110edb6f4e5c6cbff",
+      "sourceSize": [
+        105,
+        80
+      ],
+      "pixelSize": [
+        27,
+        21
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/foliage/foliage_flowers_white.png",
+        "nativeSize": [
+          27,
+          21
+        ],
+        "roblox": "processed/roblox/foliage_flowers_white@4x.png",
+        "robloxSize": [
+          108,
+          84
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 36,
+      "bandedPixels": 36,
+      "hardenedPixels": 334,
+      "keptAlpha": 0
+    },
+    "foliage_flowers_white_tall": {
+      "id": "foliage_flowers_white_tall",
+      "category": "foliage",
+      "key": "flowers_white_tall",
+      "source": "approved/foliage/foliage_flowers_white_tall.png",
+      "sidecar": "approved/foliage/foliage_flowers_white_tall.json",
+      "sourceSha256": "bc5159bf726bd4695a8f7bbc08258bc93f0065fb37957b0cd7f08e77d237e846",
+      "sourceSize": [
+        99,
+        103
+      ],
+      "pixelSize": [
+        24,
+        27
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/foliage/foliage_flowers_white_tall.png",
+        "nativeSize": [
+          24,
+          27
+        ],
+        "roblox": "processed/roblox/foliage_flowers_white_tall@4x.png",
+        "robloxSize": [
+          96,
+          108
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 47,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 94,
+      "bandedPixels": 94,
+      "hardenedPixels": 403,
+      "keptAlpha": 0
+    },
+    "foliage_flowers_yellow": {
+      "id": "foliage_flowers_yellow",
+      "category": "foliage",
+      "key": "flowers_yellow",
+      "source": "approved/foliage/foliage_flowers_yellow.png",
+      "sidecar": "approved/foliage/foliage_flowers_yellow.json",
+      "sourceSha256": "268a4dee994d5b11fbb2ed3d6de41ae7142463ef7f856c4d285cee2b5d55d48c",
+      "sourceSize": [
+        103,
+        111
+      ],
+      "pixelSize": [
+        27,
+        27
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/foliage/foliage_flowers_yellow.png",
+        "nativeSize": [
+          27,
+          27
+        ],
+        "roblox": "processed/roblox/foliage_flowers_yellow@4x.png",
+        "robloxSize": [
+          108,
+          108
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 47,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 25,
+      "bandedPixels": 25,
+      "hardenedPixels": 404,
+      "keptAlpha": 0
+    },
+    "foliage_grass_tuft": {
+      "id": "foliage_grass_tuft",
+      "category": "foliage",
+      "key": "grass_tuft",
+      "source": "approved/foliage/foliage_grass_tuft.png",
+      "sidecar": "approved/foliage/foliage_grass_tuft.json",
+      "sourceSha256": "8241d3f1479b13782a59a0aaab49e89d03b9ea8ad2d4dd6c3f6913f689d3276d",
+      "sourceSize": [
+        88,
+        90
+      ],
+      "pixelSize": [
+        24,
+        24
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/foliage/foliage_grass_tuft.png",
+        "nativeSize": [
+          24,
+          24
+        ],
+        "roblox": "processed/roblox/foliage_grass_tuft@4x.png",
+        "robloxSize": [
+          96,
+          96
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 47,
+      "bandedPixels": 47,
+      "hardenedPixels": 345,
+      "keptAlpha": 0
+    },
+    "foliage_plant_pot": {
+      "id": "foliage_plant_pot",
+      "category": "foliage",
+      "key": "plant_pot",
+      "source": "approved/foliage/foliage_plant_pot.png",
+      "sidecar": "approved/foliage/foliage_plant_pot.json",
+      "sourceSha256": "2c97bcba3c352b12c6ac77e7eebae302d2c33dfcd702b9dba2433fe5ab4d4d00",
+      "sourceSize": [
+        71,
+        122
+      ],
+      "pixelSize": [
+        18,
+        30
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/foliage/foliage_plant_pot.png",
+        "nativeSize": [
+          18,
+          30
+        ],
+        "roblox": "processed/roblox/foliage_plant_pot@4x.png",
+        "robloxSize": [
+          72,
+          120
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 47,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 14,
+      "bandedPixels": 14,
+      "hardenedPixels": 227,
+      "keptAlpha": 0
+    },
+    "foliage_plant_pot_small": {
+      "id": "foliage_plant_pot_small",
+      "category": "foliage",
+      "key": "plant_pot_small",
+      "source": "approved/foliage/foliage_plant_pot_small.png",
+      "sidecar": "approved/foliage/foliage_plant_pot_small.json",
+      "sourceSha256": "8d9a217acfeee554d06af30edf845ebccb30943567453f4e44c49b2103ead112",
+      "sourceSize": [
+        57,
+        87
+      ],
+      "pixelSize": [
+        15,
+        21
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/foliage/foliage_plant_pot_small.png",
+        "nativeSize": [
+          15,
+          21
+        ],
+        "roblox": "processed/roblox/foliage_plant_pot_small@4x.png",
+        "robloxSize": [
+          60,
+          84
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 47,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 9,
+      "bandedPixels": 9,
+      "hardenedPixels": 110,
+      "keptAlpha": 0
+    },
+    "foliage_planter_box": {
+      "id": "foliage_planter_box",
+      "category": "foliage",
+      "key": "planter_box",
+      "source": "approved/foliage/foliage_planter_box.png",
+      "sidecar": "approved/foliage/foliage_planter_box.json",
+      "sourceSha256": "29ab6e811677c7a504b370032b787e8e60ea888bb22e6d5f31234ae2311eb0d5",
+      "sourceSize": [
+        102,
+        97
+      ],
+      "pixelSize": [
+        27,
+        24
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/foliage/foliage_planter_box.png",
+        "nativeSize": [
+          27,
+          24
+        ],
+        "roblox": "processed/roblox/foliage_planter_box@4x.png",
+        "robloxSize": [
+          108,
+          96
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 18,
+      "bandedPixels": 18,
+      "hardenedPixels": 140,
+      "keptAlpha": 0
+    },
+    "foliage_reeds": {
+      "id": "foliage_reeds",
+      "category": "foliage",
+      "key": "reeds",
+      "source": "approved/foliage/foliage_reeds.png",
+      "sidecar": "approved/foliage/foliage_reeds.json",
+      "sourceSha256": "14a58ce4298e63d553530e08f5e617e9d6797061e35108ca89f4adcda9471d37",
+      "sourceSize": [
+        72,
+        102
+      ],
+      "pixelSize": [
+        18,
+        27
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/foliage/foliage_reeds.png",
+        "nativeSize": [
+          18,
+          27
+        ],
+        "roblox": "processed/roblox/foliage_reeds@4x.png",
+        "robloxSize": [
+          72,
+          108
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 27,
+      "bandedPixels": 27,
+      "hardenedPixels": 297,
+      "keptAlpha": 0
+    },
+    "foliage_sakura": {
+      "id": "foliage_sakura",
+      "category": "foliage",
+      "key": "sakura",
+      "source": "approved/foliage/foliage_sakura.png",
+      "sidecar": "approved/foliage/foliage_sakura.json",
+      "sourceSha256": "330027bcad132a7c095bbc3df7de4400cf73ce17523fac276e5b4b6086778bd0",
+      "sourceSize": [
+        308,
+        333
+      ],
+      "pixelSize": [
+        108,
+        116
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/foliage/foliage_sakura.png",
+        "nativeSize": [
+          108,
+          116
+        ],
+        "roblox": "processed/roblox/foliage_sakura@4x.png",
+        "robloxSize": [
+          432,
+          464
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 77,
+      "bandedPixels": 77,
+      "hardenedPixels": 1746,
+      "keptAlpha": 0
+    },
+    "foliage_sakura_great": {
+      "id": "foliage_sakura_great",
+      "category": "foliage",
+      "key": "sakura_great",
+      "source": "approved/foliage/foliage_sakura_great.png",
+      "sidecar": "approved/foliage/foliage_sakura_great.json",
+      "sourceSha256": "c2b02654a4e07b151894056474da3330eaa224f95c25cee20caf6c6adf61464a",
+      "sourceSize": [
+        471,
+        464
+      ],
+      "pixelSize": [
+        160,
+        160
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/foliage/foliage_sakura_great.png",
+        "nativeSize": [
+          160,
+          160
+        ],
+        "roblox": "processed/roblox/foliage_sakura_great@4x.png",
+        "robloxSize": [
+          640,
+          640
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 162,
+      "bandedPixels": 162,
+      "hardenedPixels": 3825,
+      "keptAlpha": 0
+    },
+    "foliage_stump": {
+      "id": "foliage_stump",
+      "category": "foliage",
+      "key": "stump",
+      "source": "approved/foliage/foliage_stump.png",
+      "sidecar": "approved/foliage/foliage_stump.json",
+      "sourceSha256": "e194463d7408f29f484538c5de9661af3a057b015027e17bfe04c98e140b5da7",
+      "sourceSize": [
+        249,
+        178
+      ],
+      "pixelSize": [
+        66,
+        48
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/foliage/foliage_stump.png",
+        "nativeSize": [
+          66,
+          48
+        ],
+        "roblox": "processed/roblox/foliage_stump@4x.png",
+        "robloxSize": [
+          264,
+          192
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 146,
+      "bandedPixels": 146,
+      "hardenedPixels": 830,
+      "keptAlpha": 0
+    },
+    "foliage_tree_green": {
+      "id": "foliage_tree_green",
+      "category": "foliage",
+      "key": "tree_green",
+      "source": "approved/foliage/foliage_tree_green.png",
+      "sidecar": "approved/foliage/foliage_tree_green.json",
+      "sourceSha256": "d4b6005906df02a17910bd9b5a80d330fb2a9c73b5f63a6b268d8fa29cd80305",
+      "sourceSize": [
+        182,
+        250
+      ],
+      "pixelSize": [
+        64,
+        88
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/foliage/foliage_tree_green.png",
+        "nativeSize": [
+          64,
+          88
+        ],
+        "roblox": "processed/roblox/foliage_tree_green@4x.png",
+        "robloxSize": [
+          256,
+          352
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 142,
+      "bandedPixels": 142,
+      "hardenedPixels": 759,
+      "keptAlpha": 0
+    },
+    "foliage_tree_purple": {
+      "id": "foliage_tree_purple",
+      "category": "foliage",
+      "key": "tree_purple",
+      "source": "approved/foliage/foliage_tree_purple.png",
+      "sidecar": "approved/foliage/foliage_tree_purple.json",
+      "sourceSha256": "14f232b9dd73d2d9f72d18ba70bd7015d8492b514481a8bc535950eb9d709b0f",
+      "sourceSize": [
+        262,
+        305
+      ],
+      "pixelSize": [
+        88,
+        104
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/foliage/foliage_tree_purple.png",
+        "nativeSize": [
+          88,
+          104
+        ],
+        "roblox": "processed/roblox/foliage_tree_purple@4x.png",
+        "robloxSize": [
+          352,
+          416
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 47,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 125,
+      "bandedPixels": 125,
+      "hardenedPixels": 1187,
+      "keptAlpha": 0
+    },
+    "foliage_vine_arch": {
+      "id": "foliage_vine_arch",
+      "category": "foliage",
+      "key": "vine_arch",
+      "source": "approved/foliage/foliage_vine_arch.png",
+      "sidecar": "approved/foliage/foliage_vine_arch.json",
+      "sourceSha256": "12af9d00ebd9dbc216605c916465b10d654546036bb1b21219dce0b34a4c5bd1",
+      "sourceSize": [
+        191,
+        170
+      ],
+      "pixelSize": [
+        48,
+        42
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/foliage/foliage_vine_arch.png",
+        "nativeSize": [
+          48,
+          42
+        ],
+        "roblox": "processed/roblox/foliage_vine_arch@4x.png",
+        "robloxSize": [
+          192,
+          168
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 129,
+      "bandedPixels": 129,
+      "hardenedPixels": 777,
+      "keptAlpha": 0
+    },
+    "foliage_vine_hanging": {
+      "id": "foliage_vine_hanging",
+      "category": "foliage",
+      "key": "vine_hanging",
+      "source": "approved/foliage/foliage_vine_hanging.png",
+      "sidecar": "approved/foliage/foliage_vine_hanging.json",
+      "sourceSha256": "e560549d6fd742b8830400b8d75de3acd6a35610f4e1cf632e100fd1e365f277",
+      "sourceSize": [
+        122,
+        165
+      ],
+      "pixelSize": [
+        30,
+        42
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/foliage/foliage_vine_hanging.png",
+        "nativeSize": [
+          30,
+          42
+        ],
+        "roblox": "processed/roblox/foliage_vine_hanging@4x.png",
+        "robloxSize": [
+          120,
+          168
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 68,
+      "bandedPixels": 68,
+      "hardenedPixels": 586,
+      "keptAlpha": 0
+    },
+    "ground_dock_set": {
+      "id": "ground_dock_set",
+      "category": "ground",
+      "key": "dock_set",
+      "source": "approved/ground/ground_dock_set.png",
+      "sidecar": "approved/ground/ground_dock_set.json",
+      "sourceSha256": "16720aa473ca8656dd33059788bb0aa284d65bf14a851d87b316357509cd682c",
+      "sourceSize": [
+        295,
+        164
+      ],
+      "pixelSize": [
+        96,
+        52
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/ground/ground_dock_set.png",
+        "nativeSize": [
+          96,
+          52
+        ],
+        "roblox": "processed/roblox/ground_dock_set@4x.png",
+        "robloxSize": [
+          384,
+          208
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 66,
+      "bandedPixels": 66,
+      "hardenedPixels": 665,
+      "keptAlpha": 0
+    },
+    "ground_planks": {
+      "id": "ground_planks",
+      "category": "ground",
+      "key": "planks",
+      "source": "approved/ground/ground_planks.png",
+      "sidecar": "approved/ground/ground_planks.json",
+      "sourceSha256": "b012e3e5b253b16fe9e52f7389f8b1c2a583c38034d5b81c92fc1fce6f9738dc",
+      "sourceSize": [
+        165,
+        91
+      ],
+      "pixelSize": [
+        42,
+        24
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/ground/ground_planks.png",
+        "nativeSize": [
+          42,
+          24
+        ],
+        "roblox": "processed/roblox/ground_planks@4x.png",
+        "robloxSize": [
+          168,
+          96
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 9,
+      "bandedPixels": 9,
+      "hardenedPixels": 207,
+      "keptAlpha": 0
+    },
+    "ground_platform_wood": {
+      "id": "ground_platform_wood",
+      "category": "ground",
+      "key": "platform_wood",
+      "source": "approved/ground/ground_platform_wood.png",
+      "sidecar": "approved/ground/ground_platform_wood.json",
+      "sourceSha256": "596a6368a1cecc4773986d2647d7cab8cbd4c232e8f946800c23186aba4f77f0",
+      "sourceSize": [
+        203,
+        140
+      ],
+      "pixelSize": [
+        64,
+        44
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/ground/ground_platform_wood.png",
+        "nativeSize": [
+          64,
+          44
+        ],
+        "roblox": "processed/roblox/ground_platform_wood@4x.png",
+        "robloxSize": [
+          256,
+          176
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 26,
+      "bandedPixels": 26,
+      "hardenedPixels": 357,
+      "keptAlpha": 0
+    },
+    "ground_rim_corner_a": {
+      "id": "ground_rim_corner_a",
+      "category": "ground",
+      "key": "rim_corner_a",
+      "source": "approved/ground/ground_rim_corner_a.png",
+      "sidecar": "approved/ground/ground_rim_corner_a.json",
+      "sourceSha256": "4f82db89669b87f58829dbc34d1c60c593f4b490f251fa6ee0dc72757ae8c467",
+      "sourceSize": [
+        267,
+        93
+      ],
+      "pixelSize": [
+        66,
+        24
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/ground/ground_rim_corner_a.png",
+        "nativeSize": [
+          66,
+          24
+        ],
+        "roblox": "processed/roblox/ground_rim_corner_a@4x.png",
+        "robloxSize": [
+          264,
+          96
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 47,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 6,
+      "bandedPixels": 6,
+      "hardenedPixels": 393,
+      "keptAlpha": 0
+    },
+    "ground_rim_corner_b": {
+      "id": "ground_rim_corner_b",
+      "category": "ground",
+      "key": "rim_corner_b",
+      "source": "approved/ground/ground_rim_corner_b.png",
+      "sidecar": "approved/ground/ground_rim_corner_b.json",
+      "sourceSha256": "ca7ac6f6affb6fcf6d50617520c1df9a41064a56ade0de18ccc1979d08a084ed",
+      "sourceSize": [
+        233,
+        99
+      ],
+      "pixelSize": [
+        60,
+        24
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/ground/ground_rim_corner_b.png",
+        "nativeSize": [
+          60,
+          24
+        ],
+        "roblox": "processed/roblox/ground_rim_corner_b@4x.png",
+        "robloxSize": [
+          240,
+          96
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 47,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 11,
+      "bandedPixels": 11,
+      "hardenedPixels": 248,
+      "keptAlpha": 0
+    },
+    "ground_steps_stone_a": {
+      "id": "ground_steps_stone_a",
+      "category": "ground",
+      "key": "steps_stone_a",
+      "source": "approved/ground/ground_steps_stone_a.png",
+      "sidecar": "approved/ground/ground_steps_stone_a.json",
+      "sourceSha256": "ef241349692bf4190610bd649024a198452b0a944d9cf427b8beb68f36e055fd",
+      "sourceSize": [
+        125,
+        99
+      ],
+      "pixelSize": [
+        30,
+        24
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/ground/ground_steps_stone_a.png",
+        "nativeSize": [
+          30,
+          24
+        ],
+        "roblox": "processed/roblox/ground_steps_stone_a@4x.png",
+        "robloxSize": [
+          120,
+          96
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 1,
+      "bandedPixels": 1,
+      "hardenedPixels": 132,
+      "keptAlpha": 0
+    },
+    "ground_steps_stone_b": {
+      "id": "ground_steps_stone_b",
+      "category": "ground",
+      "key": "steps_stone_b",
+      "source": "approved/ground/ground_steps_stone_b.png",
+      "sidecar": "approved/ground/ground_steps_stone_b.json",
+      "sourceSha256": "0b39aac0379f88f0670b6db6782149352f3f59b389e3f29416a21eee35cb104b",
+      "sourceSize": [
+        127,
+        100
+      ],
+      "pixelSize": [
+        30,
+        24
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/ground/ground_steps_stone_b.png",
+        "nativeSize": [
+          30,
+          24
+        ],
+        "roblox": "processed/roblox/ground_steps_stone_b@4x.png",
+        "robloxSize": [
+          120,
+          96
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 4,
+      "bandedPixels": 4,
+      "hardenedPixels": 138,
+      "keptAlpha": 0
+    },
+    "ground_tile_dirt_grass_a": {
+      "id": "ground_tile_dirt_grass_a",
+      "category": "ground",
+      "key": "tile_dirt_grass_a",
+      "source": "approved/ground/ground_tile_dirt_grass_a.png",
+      "sidecar": "approved/ground/ground_tile_dirt_grass_a.json",
+      "sourceSha256": "e44ce4e5dad57668f29d7ec791e817316f61462227dc9992abe615b88ae3b5f2",
+      "sourceSize": [
+        185,
+        94
+      ],
+      "pixelSize": [
+        48,
+        24
+      ],
+      "method": "area-sharp0.9-fill+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/ground/ground_tile_dirt_grass_a.png",
+        "nativeSize": [
+          48,
+          24
+        ],
+        "roblox": "processed/roblox/ground_tile_dirt_grass_a@4x.png",
+        "robloxSize": [
+          192,
+          96
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 0,
+      "bandedPixels": 0,
+      "hardenedPixels": 226,
+      "keptAlpha": 0
+    },
+    "ground_tile_dirt_grass_b": {
+      "id": "ground_tile_dirt_grass_b",
+      "category": "ground",
+      "key": "tile_dirt_grass_b",
+      "source": "approved/ground/ground_tile_dirt_grass_b.png",
+      "sidecar": "approved/ground/ground_tile_dirt_grass_b.json",
+      "sourceSha256": "93edf8d812d6b7e75ae46c1148b26e3982c6ac663cb950706a8fb15234c9dba3",
+      "sourceSize": [
+        182,
+        95
+      ],
+      "pixelSize": [
+        48,
+        24
+      ],
+      "method": "area-sharp0.9-fill+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/ground/ground_tile_dirt_grass_b.png",
+        "nativeSize": [
+          48,
+          24
+        ],
+        "roblox": "processed/roblox/ground_tile_dirt_grass_b@4x.png",
+        "robloxSize": [
+          192,
+          96
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 47,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 2,
+      "bandedPixels": 2,
+      "hardenedPixels": 299,
+      "keptAlpha": 0
+    },
+    "ground_tile_dirt_grass_c": {
+      "id": "ground_tile_dirt_grass_c",
+      "category": "ground",
+      "key": "tile_dirt_grass_c",
+      "source": "approved/ground/ground_tile_dirt_grass_c.png",
+      "sidecar": "approved/ground/ground_tile_dirt_grass_c.json",
+      "sourceSha256": "5e16cfe850ac4514052038deaaf4f1d4d76bcb17875397d42bf0ebc548f94ec4",
+      "sourceSize": [
+        182,
+        93
+      ],
+      "pixelSize": [
+        48,
+        24
+      ],
+      "method": "area-sharp0.9-fill+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/ground/ground_tile_dirt_grass_c.png",
+        "nativeSize": [
+          48,
+          24
+        ],
+        "roblox": "processed/roblox/ground_tile_dirt_grass_c@4x.png",
+        "robloxSize": [
+          192,
+          96
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 1,
+      "bandedPixels": 1,
+      "hardenedPixels": 245,
+      "keptAlpha": 0
+    },
+    "ground_tile_grass": {
+      "id": "ground_tile_grass",
+      "category": "ground",
+      "key": "tile_grass",
+      "source": "approved/ground/ground_tile_grass.png",
+      "sidecar": "approved/ground/ground_tile_grass.json",
+      "sourceSha256": "4fb0e5d05feea8cb3cd4c874b814ea362910052b84aba121e7f12473d02da6b1",
+      "sourceSize": [
+        303,
+        156
+      ],
+      "pixelSize": [
+        72,
+        36
+      ],
+      "method": "area-sharp0.9-fill+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/ground/ground_tile_grass.png",
+        "nativeSize": [
+          72,
+          36
+        ],
+        "roblox": "processed/roblox/ground_tile_grass@4x.png",
+        "robloxSize": [
+          288,
+          144
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 1,
+      "bandedPixels": 1,
+      "hardenedPixels": 303,
+      "keptAlpha": 0
+    },
+    "ground_tile_grass_lush": {
+      "id": "ground_tile_grass_lush",
+      "category": "ground",
+      "key": "tile_grass_lush",
+      "source": "approved/ground/ground_tile_grass_lush.png",
+      "sidecar": "approved/ground/ground_tile_grass_lush.json",
+      "sourceSha256": "b2368a130be7e65e1fa40c2475c4e6a02b473b9dec5377ce1fe7b165a76eca03",
+      "sourceSize": [
+        304,
+        156
+      ],
+      "pixelSize": [
+        72,
+        36
+      ],
+      "method": "area-sharp0.9-fill+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/ground/ground_tile_grass_lush.png",
+        "nativeSize": [
+          72,
+          36
+        ],
+        "roblox": "processed/roblox/ground_tile_grass_lush@4x.png",
+        "robloxSize": [
+          288,
+          144
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 0,
+      "bandedPixels": 0,
+      "hardenedPixels": 352,
+      "keptAlpha": 0
+    },
+    "ground_tile_grass_patch": {
+      "id": "ground_tile_grass_patch",
+      "category": "ground",
+      "key": "tile_grass_patch",
+      "source": "approved/ground/ground_tile_grass_patch.png",
+      "sidecar": "approved/ground/ground_tile_grass_patch.json",
+      "sourceSha256": "dd8d5d4788229e5cce7a46e8cf88ca994a0bdc542255a90fa141776d4c4ce3e5",
+      "sourceSize": [
+        303,
+        156
+      ],
+      "pixelSize": [
+        72,
+        36
+      ],
+      "method": "area-sharp0.9-fill+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/ground/ground_tile_grass_patch.png",
+        "nativeSize": [
+          72,
+          36
+        ],
+        "roblox": "processed/roblox/ground_tile_grass_patch@4x.png",
+        "robloxSize": [
+          288,
+          144
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 0,
+      "bandedPixels": 0,
+      "hardenedPixels": 277,
+      "keptAlpha": 0
+    },
+    "ground_tile_stone_a": {
+      "id": "ground_tile_stone_a",
+      "category": "ground",
+      "key": "tile_stone_a",
+      "source": "approved/ground/ground_tile_stone_a.png",
+      "sidecar": "approved/ground/ground_tile_stone_a.json",
+      "sourceSha256": "bb2b306bafe2593c1993f43b6bbbf6075ef36c5220618293ec53f6bb481f95af",
+      "sourceSize": [
+        178,
+        91
+      ],
+      "pixelSize": [
+        48,
+        24
+      ],
+      "method": "area-sharp0.9-fill+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/ground/ground_tile_stone_a.png",
+        "nativeSize": [
+          48,
+          24
+        ],
+        "roblox": "processed/roblox/ground_tile_stone_a@4x.png",
+        "robloxSize": [
+          192,
+          96
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 6,
+      "bandedPixels": 6,
+      "hardenedPixels": 260,
+      "keptAlpha": 0
+    },
+    "ground_tile_stone_b": {
+      "id": "ground_tile_stone_b",
+      "category": "ground",
+      "key": "tile_stone_b",
+      "source": "approved/ground/ground_tile_stone_b.png",
+      "sidecar": "approved/ground/ground_tile_stone_b.json",
+      "sourceSha256": "e2e839a4a8095e8f5d58ae9d9e2e45862a3c626699519df617c9eab3aa69fbbe",
+      "sourceSize": [
+        178,
+        92
+      ],
+      "pixelSize": [
+        48,
+        24
+      ],
+      "method": "area-sharp0.9-fill+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/ground/ground_tile_stone_b.png",
+        "nativeSize": [
+          48,
+          24
+        ],
+        "roblox": "processed/roblox/ground_tile_stone_b@4x.png",
+        "robloxSize": [
+          192,
+          96
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 4,
+      "bandedPixels": 4,
+      "hardenedPixels": 331,
+      "keptAlpha": 0
+    },
+    "ground_tile_stone_c": {
+      "id": "ground_tile_stone_c",
+      "category": "ground",
+      "key": "tile_stone_c",
+      "source": "approved/ground/ground_tile_stone_c.png",
+      "sidecar": "approved/ground/ground_tile_stone_c.json",
+      "sourceSha256": "37d5a41a18ac69cba73de30e058189daa2914cc411fda4a3bd5959ef5497902f",
+      "sourceSize": [
+        179,
+        91
+      ],
+      "pixelSize": [
+        48,
+        24
+      ],
+      "method": "area-sharp0.9-fill+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/ground/ground_tile_stone_c.png",
+        "nativeSize": [
+          48,
+          24
+        ],
+        "roblox": "processed/roblox/ground_tile_stone_c@4x.png",
+        "robloxSize": [
+          192,
+          96
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 11,
+      "bandedPixels": 11,
+      "hardenedPixels": 247,
+      "keptAlpha": 0
+    },
+    "ground_tile_stone_d": {
+      "id": "ground_tile_stone_d",
+      "category": "ground",
+      "key": "tile_stone_d",
+      "source": "approved/ground/ground_tile_stone_d.png",
+      "sidecar": "approved/ground/ground_tile_stone_d.json",
+      "sourceSha256": "520832fda7b9b7284f380be1497b3357771a4c94520a34e3695db97be02f2800",
+      "sourceSize": [
+        178,
+        92
+      ],
+      "pixelSize": [
+        48,
+        24
+      ],
+      "method": "area-sharp0.9-fill+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/ground/ground_tile_stone_d.png",
+        "nativeSize": [
+          48,
+          24
+        ],
+        "roblox": "processed/roblox/ground_tile_stone_d@4x.png",
+        "robloxSize": [
+          192,
+          96
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 1,
+      "bandedPixels": 1,
+      "hardenedPixels": 231,
+      "keptAlpha": 0
+    },
+    "ground_tile_stone_e": {
+      "id": "ground_tile_stone_e",
+      "category": "ground",
+      "key": "tile_stone_e",
+      "source": "approved/ground/ground_tile_stone_e.png",
+      "sidecar": "approved/ground/ground_tile_stone_e.json",
+      "sourceSha256": "b29e97cdbd5b927f91a038cb76a154c1c21a5be9fc1db173310a831f604936f5",
+      "sourceSize": [
+        179,
+        93
+      ],
+      "pixelSize": [
+        48,
+        24
+      ],
+      "method": "area-sharp0.9-fill+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/ground/ground_tile_stone_e.png",
+        "nativeSize": [
+          48,
+          24
+        ],
+        "roblox": "processed/roblox/ground_tile_stone_e@4x.png",
+        "robloxSize": [
+          192,
+          96
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 3,
+      "bandedPixels": 3,
+      "hardenedPixels": 234,
+      "keptAlpha": 0
+    },
+    "terrain_cliff_corner": {
+      "id": "terrain_cliff_corner",
+      "category": "terrain",
+      "key": "cliff_corner",
+      "source": "approved/terrain/terrain_cliff_corner.png",
+      "sidecar": "approved/terrain/terrain_cliff_corner.json",
+      "sourceSha256": "0d4c3dcc7d404a64317885c5337a361c1a6982ba0103497d9de6a95dea70e748",
+      "sourceSize": [
+        266,
+        214
+      ],
+      "pixelSize": [
+        88,
+        72
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/terrain/terrain_cliff_corner.png",
+        "nativeSize": [
+          88,
+          72
+        ],
+        "roblox": "processed/roblox/terrain_cliff_corner@4x.png",
+        "robloxSize": [
+          352,
+          288
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 32,
+      "bandedPixels": 32,
+      "hardenedPixels": 483,
+      "keptAlpha": 0
+    },
+    "terrain_cliff_float_dark": {
+      "id": "terrain_cliff_float_dark",
+      "category": "terrain",
+      "key": "cliff_float_dark",
+      "source": "approved/terrain/terrain_cliff_float_dark.png",
+      "sidecar": "approved/terrain/terrain_cliff_float_dark.json",
+      "sourceSha256": "8907a61ce0629f5f7a019f8b4de7de786ac958577b2177611c43b75b7c366b9c",
+      "sourceSize": [
+        310,
+        213
+      ],
+      "pixelSize": [
+        100,
+        72
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/terrain/terrain_cliff_float_dark.png",
+        "nativeSize": [
+          100,
+          72
+        ],
+        "roblox": "processed/roblox/terrain_cliff_float_dark@4x.png",
+        "robloxSize": [
+          400,
+          288
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 47,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 159,
+      "bandedPixels": 159,
+      "hardenedPixels": 694,
+      "keptAlpha": 0
+    },
+    "terrain_cliff_float_vines": {
+      "id": "terrain_cliff_float_vines",
+      "category": "terrain",
+      "key": "cliff_float_vines",
+      "source": "approved/terrain/terrain_cliff_float_vines.png",
+      "sidecar": "approved/terrain/terrain_cliff_float_vines.json",
+      "sourceSha256": "9676213482143d7cdbeada88457b9e3bafdc83985a7721e15fcda1ba762dd34e",
+      "sourceSize": [
+        302,
+        216
+      ],
+      "pixelSize": [
+        100,
+        72
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/terrain/terrain_cliff_float_vines.png",
+        "nativeSize": [
+          100,
+          72
+        ],
+        "roblox": "processed/roblox/terrain_cliff_float_vines@4x.png",
+        "robloxSize": [
+          400,
+          288
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 157,
+      "bandedPixels": 157,
+      "hardenedPixels": 613,
+      "keptAlpha": 0
+    },
+    "terrain_cliff_grass": {
+      "id": "terrain_cliff_grass",
+      "category": "terrain",
+      "key": "cliff_grass",
+      "source": "approved/terrain/terrain_cliff_grass.png",
+      "sidecar": "approved/terrain/terrain_cliff_grass.json",
+      "sourceSha256": "4fcb9b0c7e1c94cb728e73d4f75bba0dbb3cb5d942047c3f9abc5b65ef1b0529",
+      "sourceSize": [
+        257,
+        246
+      ],
+      "pixelSize": [
+        88,
+        84
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/terrain/terrain_cliff_grass.png",
+        "nativeSize": [
+          88,
+          84
+        ],
+        "roblox": "processed/roblox/terrain_cliff_grass@4x.png",
+        "robloxSize": [
+          352,
+          336
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 31,
+      "bandedPixels": 31,
+      "hardenedPixels": 483,
+      "keptAlpha": 0
+    },
+    "terrain_cliff_path": {
+      "id": "terrain_cliff_path",
+      "category": "terrain",
+      "key": "cliff_path",
+      "source": "approved/terrain/terrain_cliff_path.png",
+      "sidecar": "approved/terrain/terrain_cliff_path.json",
+      "sourceSha256": "4e7f87ecc87bc100ef5b50e8ed6fbfefb3fd15f9d8177422e64c8c515a284534",
+      "sourceSize": [
+        271,
+        210
+      ],
+      "pixelSize": [
+        88,
+        72
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/terrain/terrain_cliff_path.png",
+        "nativeSize": [
+          88,
+          72
+        ],
+        "roblox": "processed/roblox/terrain_cliff_path@4x.png",
+        "robloxSize": [
+          352,
+          288
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 27,
+      "bandedPixels": 27,
+      "hardenedPixels": 451,
+      "keptAlpha": 0
+    },
+    "terrain_cliff_small": {
+      "id": "terrain_cliff_small",
+      "category": "terrain",
+      "key": "cliff_small",
+      "source": "approved/terrain/terrain_cliff_small.png",
+      "sidecar": "approved/terrain/terrain_cliff_small.json",
+      "sourceSha256": "3282c4db3983e4b2db450c252016bd2876496525c1324ef273127786204e0d1e",
+      "sourceSize": [
+        166,
+        202
+      ],
+      "pixelSize": [
+        42,
+        51
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/terrain/terrain_cliff_small.png",
+        "nativeSize": [
+          42,
+          51
+        ],
+        "roblox": "processed/roblox/terrain_cliff_small@4x.png",
+        "robloxSize": [
+          168,
+          204
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 45,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 66,
+      "bandedPixels": 66,
+      "hardenedPixels": 256,
+      "keptAlpha": 0
+    },
+    "terrain_pebbles": {
+      "id": "terrain_pebbles",
+      "category": "terrain",
+      "key": "pebbles",
+      "source": "approved/terrain/terrain_pebbles.png",
+      "sidecar": "approved/terrain/terrain_pebbles.json",
+      "sourceSha256": "e116b655ac8c63fe7d5f0d4d51a35ba9e5e17bd3a9aa946fa3076aab96327c84",
+      "sourceSize": [
+        125,
+        73
+      ],
+      "pixelSize": [
+        30,
+        18
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/terrain/terrain_pebbles.png",
+        "nativeSize": [
+          30,
+          18
+        ],
+        "roblox": "processed/roblox/terrain_pebbles@4x.png",
+        "robloxSize": [
+          120,
+          72
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 24,
+      "bandedPixels": 24,
+      "hardenedPixels": 203,
+      "keptAlpha": 0
+    },
+    "terrain_rock_big": {
+      "id": "terrain_rock_big",
+      "category": "terrain",
+      "key": "rock_big",
+      "source": "approved/terrain/terrain_rock_big.png",
+      "sidecar": "approved/terrain/terrain_rock_big.json",
+      "sourceSha256": "805861086e3fb7056911fcfea84e313e2801a24158a71d716dbedb989d849686",
+      "sourceSize": [
+        220,
+        182
+      ],
+      "pixelSize": [
+        72,
+        60
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/terrain/terrain_rock_big.png",
+        "nativeSize": [
+          72,
+          60
+        ],
+        "roblox": "processed/roblox/terrain_rock_big@4x.png",
+        "robloxSize": [
+          288,
+          240
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 110,
+      "bandedPixels": 110,
+      "hardenedPixels": 437,
+      "keptAlpha": 0
+    },
+    "terrain_rock_medium": {
+      "id": "terrain_rock_medium",
+      "category": "terrain",
+      "key": "rock_medium",
+      "source": "approved/terrain/terrain_rock_medium.png",
+      "sidecar": "approved/terrain/terrain_rock_medium.json",
+      "sourceSha256": "0f1e728e49aac234ac0e11ea82076e319ad7bdc00c6de755b89f1a7247d19e80",
+      "sourceSize": [
+        161,
+        132
+      ],
+      "pixelSize": [
+        39,
+        33
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/terrain/terrain_rock_medium.png",
+        "nativeSize": [
+          39,
+          33
+        ],
+        "roblox": "processed/roblox/terrain_rock_medium@4x.png",
+        "robloxSize": [
+          156,
+          132
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 14,
+      "bandedPixels": 14,
+      "hardenedPixels": 213,
+      "keptAlpha": 0
+    },
+    "terrain_rock_small": {
+      "id": "terrain_rock_small",
+      "category": "terrain",
+      "key": "rock_small",
+      "source": "approved/terrain/terrain_rock_small.png",
+      "sidecar": "approved/terrain/terrain_rock_small.json",
+      "sourceSha256": "c4775faaf63318290c81e4f1abcc55f058bc34639e9b3d06bfd7b9cc8f9e49be",
+      "sourceSize": [
+        121,
+        104
+      ],
+      "pixelSize": [
+        30,
+        27
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/terrain/terrain_rock_small.png",
+        "nativeSize": [
+          30,
+          27
+        ],
+        "roblox": "processed/roblox/terrain_rock_small@4x.png",
+        "robloxSize": [
+          120,
+          108
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 10,
+      "bandedPixels": 10,
+      "hardenedPixels": 171,
+      "keptAlpha": 0
+    },
+    "struct_arch": {
+      "id": "struct_arch",
+      "category": "structures",
+      "key": "arch",
+      "source": "approved/structures/struct_arch.png",
+      "sidecar": "approved/structures/struct_arch.json",
+      "sourceSha256": "48f60e2ebba8b1fb737e5b978f583dbeb2889679afd43877da5b69e88daa44be",
+      "sourceSize": [
+        177,
+        236
+      ],
+      "pixelSize": [
+        60,
+        80
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/structures/struct_arch.png",
+        "nativeSize": [
+          60,
+          80
+        ],
+        "roblox": "processed/roblox/struct_arch@4x.png",
+        "robloxSize": [
+          240,
+          320
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 71,
+      "bandedPixels": 71,
+      "hardenedPixels": 572,
+      "keptAlpha": 0
+    },
+    "struct_barrels": {
+      "id": "struct_barrels",
+      "category": "structures",
+      "key": "barrels",
+      "source": "approved/structures/struct_barrels.png",
+      "sidecar": "approved/structures/struct_barrels.json",
+      "sourceSha256": "2275368ef1624335a0becbbf4c17f1a94873c3d528486f1ff3f7a993a122f8b9",
+      "sourceSize": [
+        132,
+        116
+      ],
+      "pixelSize": [
+        33,
+        30
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/structures/struct_barrels.png",
+        "nativeSize": [
+          33,
+          30
+        ],
+        "roblox": "processed/roblox/struct_barrels@4x.png",
+        "robloxSize": [
+          132,
+          120
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 47,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 6,
+      "bandedPixels": 6,
+      "hardenedPixels": 178,
+      "keptAlpha": 0
+    },
+    "struct_bench": {
+      "id": "struct_bench",
+      "category": "structures",
+      "key": "bench",
+      "source": "approved/structures/struct_bench.png",
+      "sidecar": "approved/structures/struct_bench.json",
+      "sourceSha256": "5762646782d3060a0d0f19ad7bcbe46eb67782b6cad5553e391c21a9f4610ca7",
+      "sourceSize": [
+        148,
+        142
+      ],
+      "pixelSize": [
+        42,
+        39
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/structures/struct_bench.png",
+        "nativeSize": [
+          42,
+          39
+        ],
+        "roblox": "processed/roblox/struct_bench@4x.png",
+        "robloxSize": [
+          168,
+          156
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 47,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 20,
+      "bandedPixels": 20,
+      "hardenedPixels": 372,
+      "keptAlpha": 0
+    },
+    "struct_bridge": {
+      "id": "struct_bridge",
+      "category": "structures",
+      "key": "bridge",
+      "source": "approved/structures/struct_bridge.png",
+      "sidecar": "approved/structures/struct_bridge.json",
+      "sourceSha256": "3cd0ea92c6014f5fcc7af0d6d66534831cdba3a13ebaa467f910f691b8b272f7",
+      "sourceSize": [
+        282,
+        187
+      ],
+      "pixelSize": [
+        96,
+        64
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/structures/struct_bridge.png",
+        "nativeSize": [
+          96,
+          64
+        ],
+        "roblox": "processed/roblox/struct_bridge@4x.png",
+        "robloxSize": [
+          384,
+          256
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 70,
+      "bandedPixels": 70,
+      "hardenedPixels": 472,
+      "keptAlpha": 0
+    },
+    "struct_crane": {
+      "id": "struct_crane",
+      "category": "structures",
+      "key": "crane",
+      "source": "approved/structures/struct_crane.png",
+      "sidecar": "approved/structures/struct_crane.json",
+      "sourceSha256": "65d3e21d717840b0b3508084b2ce5da48ea091bfe930303ca8a0141d94069841",
+      "sourceSize": [
+        174,
+        237
+      ],
+      "pixelSize": [
+        60,
+        80
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/structures/struct_crane.png",
+        "nativeSize": [
+          60,
+          80
+        ],
+        "roblox": "processed/roblox/struct_crane@4x.png",
+        "robloxSize": [
+          240,
+          320
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 122,
+      "bandedPixels": 122,
+      "hardenedPixels": 922,
+      "keptAlpha": 0
+    },
+    "struct_crates": {
+      "id": "struct_crates",
+      "category": "structures",
+      "key": "crates",
+      "source": "approved/structures/struct_crates.png",
+      "sidecar": "approved/structures/struct_crates.json",
+      "sourceSha256": "702a111822a6eaf387b04a6a3cfd65c2051f7eb440cdb7a839dbe07a06bdfded",
+      "sourceSize": [
+        171,
+        148
+      ],
+      "pixelSize": [
+        42,
+        36
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/structures/struct_crates.png",
+        "nativeSize": [
+          42,
+          36
+        ],
+        "roblox": "processed/roblox/struct_crates@4x.png",
+        "robloxSize": [
+          168,
+          144
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 6,
+      "bandedPixels": 6,
+      "hardenedPixels": 232,
+      "keptAlpha": 0
+    },
+    "struct_fence_post": {
+      "id": "struct_fence_post",
+      "category": "structures",
+      "key": "fence_post",
+      "source": "approved/structures/struct_fence_post.png",
+      "sidecar": "approved/structures/struct_fence_post.json",
+      "sourceSha256": "30d8f8a4fa693c8313ad14f3df494d8773338836effb9ebb629c53fd1075f5ad",
+      "sourceSize": [
+        29,
+        57
+      ],
+      "pixelSize": [
+        9,
+        18
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/structures/struct_fence_post.png",
+        "nativeSize": [
+          9,
+          18
+        ],
+        "roblox": "processed/roblox/struct_fence_post@4x.png",
+        "robloxSize": [
+          36,
+          72
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 47,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 2,
+      "bandedPixels": 2,
+      "hardenedPixels": 58,
+      "keptAlpha": 0
+    },
+    "struct_fountain": {
+      "id": "struct_fountain",
+      "category": "structures",
+      "key": "fountain",
+      "source": "approved/structures/struct_fountain.png",
+      "sidecar": "approved/structures/struct_fountain.json",
+      "sourceSha256": "0432cca46aa02d8839042cce701fbbbebdbbbddaf2386625b844f6a073d6086d",
+      "sourceSize": [
+        324,
+        293
+      ],
+      "pixelSize": [
+        112,
+        100
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/structures/struct_fountain.png",
+        "nativeSize": [
+          112,
+          100
+        ],
+        "roblox": "processed/roblox/struct_fountain@4x.png",
+        "robloxSize": [
+          448,
+          400
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 55,
+      "bandedPixels": 55,
+      "hardenedPixels": 887,
+      "keptAlpha": 0
+    },
+    "struct_lantern_double": {
+      "id": "struct_lantern_double",
+      "category": "structures",
+      "key": "lantern_double",
+      "source": "approved/structures/struct_lantern_double.png",
+      "sidecar": "approved/structures/struct_lantern_double.json",
+      "sourceSha256": "25f658ea4535e331822d162b6a641eeb9e4b4a0f4c15cae3fb5af5ef1cdb4777",
+      "sourceSize": [
+        93,
+        217
+      ],
+      "pixelSize": [
+        24,
+        54
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/structures/struct_lantern_double.png",
+        "nativeSize": [
+          24,
+          54
+        ],
+        "roblox": "processed/roblox/struct_lantern_double@4x.png",
+        "robloxSize": [
+          96,
+          216
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 47,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 14,
+      "bandedPixels": 14,
+      "hardenedPixels": 372,
+      "keptAlpha": 0
+    },
+    "struct_lantern_single": {
+      "id": "struct_lantern_single",
+      "category": "structures",
+      "key": "lantern_single",
+      "source": "approved/structures/struct_lantern_single.png",
+      "sidecar": "approved/structures/struct_lantern_single.json",
+      "sourceSha256": "e61d77456ec6fb2caa69d6507998d663a6750d37ad159fbc308a45f4beb4da87",
+      "sourceSize": [
+        64,
+        186
+      ],
+      "pixelSize": [
+        18,
+        48
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/structures/struct_lantern_single.png",
+        "nativeSize": [
+          18,
+          48
+        ],
+        "roblox": "processed/roblox/struct_lantern_single@4x.png",
+        "robloxSize": [
+          72,
+          192
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 47,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 15,
+      "bandedPixels": 15,
+      "hardenedPixels": 196,
+      "keptAlpha": 0
+    },
+    "struct_notice_board": {
+      "id": "struct_notice_board",
+      "category": "structures",
+      "key": "notice_board",
+      "source": "approved/structures/struct_notice_board.png",
+      "sidecar": "approved/structures/struct_notice_board.json",
+      "sourceSha256": "bb627dc419a6690c173fc5e926d9106418c5841818a36c4325c647cd2fb5ade0",
+      "sourceSize": [
+        181,
+        162
+      ],
+      "pixelSize": [
+        60,
+        56
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/structures/struct_notice_board.png",
+        "nativeSize": [
+          60,
+          56
+        ],
+        "roblox": "processed/roblox/struct_notice_board@4x.png",
+        "robloxSize": [
+          240,
+          224
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 63,
+      "bandedPixels": 63,
+      "hardenedPixels": 347,
+      "keptAlpha": 0
+    },
+    "struct_rope_fence": {
+      "id": "struct_rope_fence",
+      "category": "structures",
+      "key": "rope_fence",
+      "source": "approved/structures/struct_rope_fence.png",
+      "sidecar": "approved/structures/struct_rope_fence.json",
+      "sourceSha256": "9cc077e7261bcad7bb48348fce9dc732c52f1ac4a299e953929013ec155004f0",
+      "sourceSize": [
+        203,
+        138
+      ],
+      "pixelSize": [
+        51,
+        36
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/structures/struct_rope_fence.png",
+        "nativeSize": [
+          51,
+          36
+        ],
+        "roblox": "processed/roblox/struct_rope_fence@4x.png",
+        "robloxSize": [
+          204,
+          144
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 21,
+      "bandedPixels": 21,
+      "hardenedPixels": 340,
+      "keptAlpha": 0
+    },
+    "struct_signpost": {
+      "id": "struct_signpost",
+      "category": "structures",
+      "key": "signpost",
+      "source": "approved/structures/struct_signpost.png",
+      "sidecar": "approved/structures/struct_signpost.json",
+      "sourceSha256": "0dcba62c5b6f5fb1f1769a8077a727eb3942291e658682f9fef6d8e3f34bb144",
+      "sourceSize": [
+        94,
+        158
+      ],
+      "pixelSize": [
+        24,
+        39
+      ],
+      "method": "area-sharp0.9-fit+gated-shadow+adaptive48",
+      "seamless": false,
+      "processed": {
+        "native": "processed/structures/struct_signpost.png",
+        "nativeSize": [
+          24,
+          39
+        ],
+        "roblox": "processed/roblox/struct_signpost@4x.png",
+        "robloxSize": [
+          96,
+          156
+        ]
+      },
+      "robloxAssetId": null,
+      "status": "processed",
+      "paletteColors": 48,
+      "paletteMethod": "adaptive",
+      "colorsAfter": 48,
+      "sharpen": 0.9,
+      "sharpenThreshold": 3,
+      "shadowMode": "gated",
+      "shadowPixels": 22,
+      "bandedPixels": 22,
+      "hardenedPixels": 271,
+      "keptAlpha": 0
+    }
+  },
+  "updatedAt": "2026-12-22T15:56:18.760Z",
   "pendingIncoming": [],
-  "pendingApproved": []
+  "pendingApproved": [
+    "approved/foliage/foliage_bush.png",
+    "approved/foliage/foliage_bush_cluster.png",
+    "approved/foliage/foliage_bush_small.png",
+    "approved/foliage/foliage_cherry_weeping.png",
+    "approved/foliage/foliage_fern.png",
+    "approved/foliage/foliage_flowers_pink.png",
+    "approved/foliage/foliage_flowers_pink_small.png",
+    "approved/foliage/foliage_flowers_purple.png",
+    "approved/foliage/foliage_flowers_white.png",
+    "approved/foliage/foliage_flowers_white_tall.png",
+    "approved/foliage/foliage_flowers_yellow.png",
+    "approved/foliage/foliage_grass_tuft.png",
+    "approved/foliage/foliage_plant_pot.png",
+    "approved/foliage/foliage_plant_pot_small.png",
+    "approved/foliage/foliage_planter_box.png",
+    "approved/foliage/foliage_reeds.png",
+    "approved/foliage/foliage_sakura.png",
+    "approved/foliage/foliage_sakura_great.png",
+    "approved/foliage/foliage_stump.png",
+    "approved/foliage/foliage_tree_green.png",
+    "approved/foliage/foliage_tree_purple.png",
+    "approved/foliage/foliage_vine_arch.png",
+    "approved/foliage/foliage_vine_hanging.png",
+    "approved/ground/ground_dock_set.png",
+    "approved/ground/ground_planks.png",
+    "approved/ground/ground_platform_wood.png",
+    "approved/ground/ground_rim_corner_a.png",
+    "approved/ground/ground_rim_corner_b.png",
+    "approved/ground/ground_steps_stone_a.png",
+    "approved/ground/ground_steps_stone_b.png",
+    "approved/ground/ground_tile_dirt_grass_a.png",
+    "approved/ground/ground_tile_dirt_grass_b.png",
+    "approved/ground/ground_tile_dirt_grass_c.png",
+    "approved/ground/ground_tile_grass.png",
+    "approved/ground/ground_tile_grass_lush.png",
+    "approved/ground/ground_tile_grass_patch.png",
+    "approved/ground/ground_tile_stone_a.png",
+    "approved/ground/ground_tile_stone_b.png",
+    "approved/ground/ground_tile_stone_c.png",
+    "approved/ground/ground_tile_stone_d.png",
+    "approved/ground/ground_tile_stone_e.png",
+    "approved/terrain/terrain_cliff_corner.png",
+    "approved/terrain/terrain_cliff_float_dark.png",
+    "approved/terrain/terrain_cliff_float_vines.png",
+    "approved/terrain/terrain_cliff_grass.png",
+    "approved/terrain/terrain_cliff_path.png",
+    "approved/terrain/terrain_cliff_small.png",
+    "approved/terrain/terrain_pebbles.png",
+    "approved/terrain/terrain_rock_big.png",
+    "approved/terrain/terrain_rock_medium.png",
+    "approved/terrain/terrain_rock_small.png",
+    "approved/structures/struct_arch.png",
+    "approved/structures/struct_barrels.png",
+    "approved/structures/struct_bench.png",
+    "approved/structures/struct_bridge.png",
+    "approved/structures/struct_crane.png",
+    "approved/structures/struct_crates.png",
+    "approved/structures/struct_fence_post.png",
+    "approved/structures/struct_fountain.png",
+    "approved/structures/struct_lantern_double.png",
+    "approved/structures/struct_lantern_single.png",
+    "approved/structures/struct_notice_board.png",
+    "approved/structures/struct_rope_fence.png",
+    "approved/structures/struct_signpost.png"
+  ],
+  "missingProps": [
+    "Fountain",
+    "Column",
+    "Plant",
+    "Lantern",
+    "Bench",
+    "Banner"
+  ]
 }

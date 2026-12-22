@@ -1,0 +1,24 @@
+{
+  "pixelSize": [
+    24,
+    24
+  ],
+  "downscale": "area-sharp",
+  "sharpen": 0.9,
+  "sharpenThreshold": 3,
+  "fit": "contain",
+  "align": "bottom",
+  "shadowMode": "gated",
+  "paletteMethod": "adaptive",
+  "sheet": "sheetmaps/lobby_island.json",
+  "crop": [
+    1455,
+    576,
+    88,
+    90
+  ],
+  "source": "reference/lobby_environment_sheet.png",
+  "notes": "Grass tuft",
+  "scale": 1.5,
+  "paletteColors": 48
+}

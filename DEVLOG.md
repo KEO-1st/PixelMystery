@@ -4,6 +4,55 @@ Newest entries are at the top. Each entry says what changed, what was tested, th
 
 ---
 
+## 2026-12-22 (lobby island artwork, approval + processing) - all 64 extracted assets approved and processed
+
+**Type:** asset approval + pipeline processing + docs. Original sheet/reference art untouched
+(SHA-256 verified). No upload to Roblox, no `link`, no Studio deploy/Play, no map/gameplay change.
+Phase 4/5 not started.
+
+### Changed
+
+- Approved all 64 extracted crops by the user (`approve` moved PNG + sidecar from
+  `assets/incoming/<category>/` to `assets/approved/<category>/`): foliage 23, ground 18,
+  terrain 10, structures 13. Extraction itself was verified pixel-identical to the sheet crops
+  before approval.
+- `node tools/asset-pipeline.mjs process` processed all 64 with the approved settings from the
+  sidecars (sheet-map targets: 1.5x general, 2x for 18 heroes; area+unsharp 0.9, gated shadow,
+  adaptive CIELAB palette 48, 0.16 studs/px). Outputs: 1x natives in
+  `assets/processed/{foliage,ground,terrain,structures}/`, 4x Roblox upload copies + `IMPORT.md`
+  in git-ignored `assets/processed/roblox/`, 64 entries in `assets/manifest.json` (source hash,
+  method `area-sharp0.9-fit/fill+gated-shadow+adaptive48`, palette/sharpen/shadow stats), and
+  the generated `src/client/PixelWorldAssets.luau` `Sprites` map (64 entries, image nil).
+  The 64 generic "not an integer multiple" warnings are expected for soft painted sources
+  (area-fit is intentional). Approved sources remain in `assets/approved/` for later
+  replacement/reprocessing.
+- Docs: `PROJECT_STATUS.md` (processed state, art not-yet-integrated note) and
+  `assets/README.md` (lobby assets processed, upload pending approval).
+
+### Tested
+
+- Processing run: `Processed this run: 64`, no problems. Verification script over the manifest
+  and outputs (0 problems): every entry's `pixelSize` matches the sheet-map target
+  (18 heroes at 2x, 46 at 1.5x), native size == target, Roblox copy == exactly 4x, native
+  colour count <= 48 and equals the manifest `colorsAfter`, method/palette/sharpen/shadow fields
+  correct, source SHA-256 matches the approved file, nothing linked (`robloxAssetId` null).
+  Final contact sheet of the processed natives:
+  `assets/previews/lobby_island/processed-final-contact-48.png` (git-ignored), inspected.
+- `node tools/asset-pipeline.mjs validate`: OK ("no problems found").
+  `node tools/quick-check.mjs`: **PASS: 68 checks**.
+- Originals unchanged: reference sheet and incoming original both
+  `7FCABCBD...667DC7`, concept `E6577F20...ADA2`.
+- NOT run: Roblox upload, `link`, Studio deploy/Play or render with linked images (per
+  instructions; waiting for upload approval).
+
+### Open issues / next
+
+- Waiting for the user to approve uploading the 4x copies in `assets/processed/roblox/`
+  (listed in `IMPORT.md`). Then: upload -> `link` each id -> deploy -> Studio verification ->
+  Phase 4/5 still require explicit approval.
+
+---
+
 ## 2026-12-22 (lobby island artwork, quality integration) - approved chain in the pipeline, 1.5x/2x targets, new previews
 
 **Type:** reusable pipeline integration + sheet-map targets + tests + docs only. No lobby asset

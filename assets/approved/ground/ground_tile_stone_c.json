@@ -1,0 +1,24 @@
+{
+  "pixelSize": [
+    48,
+    24
+  ],
+  "downscale": "area-sharp",
+  "sharpen": 0.9,
+  "sharpenThreshold": 3,
+  "fit": "fill",
+  "align": "bottom",
+  "shadowMode": "gated",
+  "paletteMethod": "adaptive",
+  "sheet": "sheetmaps/lobby_island.json",
+  "crop": [
+    1474,
+    730,
+    179,
+    91
+  ],
+  "source": "reference/lobby_environment_sheet.png",
+  "notes": "Isometric gray stone tile, fan pattern A",
+  "scale": 1.5,
+  "paletteColors": 48
+}

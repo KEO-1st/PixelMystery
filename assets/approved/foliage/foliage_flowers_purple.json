@@ -1,0 +1,24 @@
+{
+  "pixelSize": [
+    39,
+    33
+  ],
+  "downscale": "area-sharp",
+  "sharpen": 0.9,
+  "sharpenThreshold": 3,
+  "fit": "contain",
+  "align": "bottom",
+  "shadowMode": "gated",
+  "paletteMethod": "adaptive",
+  "sheet": "sheetmaps/lobby_island.json",
+  "crop": [
+    621,
+    542,
+    151,
+    133
+  ],
+  "source": "reference/lobby_environment_sheet.png",
+  "notes": "Bush with purple flowers",
+  "scale": 1.5,
+  "paletteColors": 48
+}

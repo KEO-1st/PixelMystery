@@ -4,6 +4,20 @@ Last updated: 2026-12-22 (island artwork quality integration approved)
 
 ## Current state
 
+- **ISLAND ARTWORK APPROVED + PROCESSED (2026-12-22)**: the user approved all 64 extracted
+  lobby assets (including imperfect ones). All 64 were moved to `assets/approved/` and processed
+  with the approved settings (targets as in the sheet map: 1.5x general, 2x for 18 heroes;
+  area+unsharp 0.9, gated shadow, adaptive palette 48, 0.16 studs/px). Outputs:
+  `assets/processed/{foliage,ground,terrain,structures}/*.png` (1x) plus 4x Roblox upload copies
+  in git-ignored `assets/processed/roblox/` with `IMPORT.md`; `assets/manifest.json` has 64
+  entries (source hashes verified, methods/shadow stats recorded) and the generated
+  `PixelWorldAssets.Sprites` map lists all 64 with sizes and `image = nil`. Verified: every
+  processed native matches its target size and <=48 colors, every 4x copy is exactly 4x, all
+  palette/method fields correct, nothing linked. Final contact sheet:
+  `assets/previews/lobby_island/processed-final-contact-48.png` (git-ignored). Sources stay in
+  `assets/approved/` so any asset can be replaced/reprocessed later; originals hash-identical.
+  NOT done: no upload to Roblox, no `link`, no Studio render with linked images, no map/gameplay
+  change, Phase 4/5 not started. Waiting for the user's upload approval.
 - **ISLAND ARTWORK IMPROVED CHAIN INTEGRATED (2026-12-22)**: the user approved the quality
   investigation direction and it is now integrated into the reusable pipeline. Defaults
   (`tools/assets/pixel.mjs`, `SOFT_SPRITE_DEFAULTS` in `tools/assets/rules.mjs`): area downscale
@@ -231,8 +245,9 @@ Testing and tooling:
       the placeholder Tools later, but those sprites do not exist yet.
 - [ ] Final pixel-art characters, tiles, map art and the Alabaster Dawn-style visual pass. Only one
       code-generated prototype character exists; the Gun sprite on a remote player, attack/death
-      animations and rooms other than plaza + lobby are not done. The asset pipeline is ready, but
-      no real artwork has been submitted, approved or integrated yet.
+      animations and rooms other than plaza + lobby are not done. The 64 lobby island assets are
+      approved and processed (see Current state) but not yet uploaded, linked or rendered in the
+      game; Plaza/Lobby tiles and props still use placeholders.
 - [ ] Sounds and new animations.
 - [ ] Cosmetics, shop, crates, monetization (intentionally deferred).
 - [ ] Joining cross-server, or a lobby for more than 3 players tested at scale.

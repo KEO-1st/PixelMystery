@@ -1,0 +1,25 @@
+{
+  "pixelSize": [
+    108,
+    116
+  ],
+  "downscale": "area-sharp",
+  "sharpen": 0.9,
+  "sharpenThreshold": 3,
+  "fit": "contain",
+  "align": "bottom",
+  "shadowMode": "gated",
+  "paletteMethod": "adaptive",
+  "sheet": "sheetmaps/lobby_island.json",
+  "crop": [
+    546,
+    145,
+    308,
+    333
+  ],
+  "source": "reference/lobby_environment_sheet.png",
+  "notes": "Pink cherry tree",
+  "scale": 2,
+  "hero": true,
+  "paletteColors": 48
+}

@@ -1,0 +1,25 @@
+{
+  "pixelSize": [
+    88,
+    84
+  ],
+  "downscale": "area-sharp",
+  "sharpen": 0.9,
+  "sharpenThreshold": 3,
+  "fit": "contain",
+  "align": "bottom",
+  "shadowMode": "gated",
+  "paletteMethod": "adaptive",
+  "sheet": "sheetmaps/lobby_island.json",
+  "crop": [
+    55,
+    943,
+    257,
+    246
+  ],
+  "source": "reference/lobby_environment_sheet.png",
+  "notes": "Grass-top cliff block, front face",
+  "scale": 2,
+  "hero": true,
+  "paletteColors": 48
+}

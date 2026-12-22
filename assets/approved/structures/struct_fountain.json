@@ -1,0 +1,25 @@
+{
+  "pixelSize": [
+    112,
+    100
+  ],
+  "downscale": "area-sharp",
+  "sharpen": 0.9,
+  "sharpenThreshold": 3,
+  "fit": "contain",
+  "align": "bottom",
+  "shadowMode": "gated",
+  "paletteMethod": "adaptive",
+  "sheet": "sheetmaps/lobby_island.json",
+  "crop": [
+    308,
+    1183,
+    324,
+    293
+  ],
+  "source": "reference/lobby_environment_sheet.png",
+  "notes": "Three-tier stone fountain with blue water and falls",
+  "scale": 2,
+  "hero": true,
+  "paletteColors": 48
+}
