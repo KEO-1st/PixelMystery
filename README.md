@@ -28,7 +28,9 @@ The game is server-authoritative. A working playable round comes before cosmetic
 | Phase | Default time | What happens |
 |---|---|---|
 | Intermission | 15 s | Players are in the lobby. The round starts when at least `MinPlayers` (2) are present. |
-| Round | 120 s | Roles are assigned. Everyone spawns in the arena. Killer gets a Knife, Sheriff gets a Gun. |
+| RoleReveal | 5 s | Roles are assigned on the server and everyone spawns in the arena. Each player sees a private client-side slot-machine roulette (`RoleRoulette.luau`) that stops on their own real role. No weapons exist yet. |
+| Preparation | 10 s | Players know their role and can move into position. Weapons are still locked. |
+| Round | 120 s | The round timer starts and weapons are distributed (Killer: Knife, Sheriff: Gun) **hidden and unequipped**. Press **Q** to equip. |
 | PostRound | 6 s | Result banner is shown. Everyone returns to the lobby, weapons and roles are cleared. |
 
 Win conditions (checked on the server):
@@ -44,11 +46,18 @@ Rules:
 - Killer: Knife, cooldown 0.7 s, range 7, 100 damage, frontal arc. Walls block the hit.
 - Sheriff: Gun, cooldown 1.0 s, range 250, 100 damage, 3 bullets, raycast hit.
 - Innocents cannot attack and never receive a weapon.
-- Killer and Sheriff start each round with their weapon equipped. Press **Q** to unequip/holster it
-  and press **Q** again to equip it. A hidden weapon is removed from the character and backpack, so
-  other players do not see it. A hidden weapon cannot attack. Hiding a weapon does **not** change the
-  real role. Equip requests are server-checked (round state, alive, real role, owned weapon) and have
-  a short cooldown (`Config.EquipCooldown`) against spam.
+- Killer and Sheriff own their weapon at the start of the combat phase, but it starts **hidden
+  (unequipped)**. Press **Q** to equip it and press **Q** again to unequip/holster it. A hidden
+  weapon is removed from the character and backpack, so other players do not see it. A hidden weapon
+  cannot attack. Hiding a weapon does **not** change the real role. Equip requests are server-checked
+  (round state, alive, real role, owned weapon) and have a short cooldown (`Config.EquipCooldown`)
+  against spam. A player promoted to Sheriff mid-round also gets a hidden Gun and equips it with Q.
+- The role assignment is server-authoritative. The role roulette is presentation only: each client
+  receives only its own role and never sees another player's role through the animation.
+- Joining during RoleReveal/Preparation makes the player a spectator for that round (lobby, no role,
+  no weapon); they play the next round. Leaving during RoleReveal/Preparation cancels the round
+  safely and returns to Intermission. Mid-round leaves keep the existing rules (Killer leaves ->
+  Innocents win; Sheriff leaves -> living Innocent promoted).
 - Players that join mid-round wait in the lobby as spectators and play the next round.
 - Dead players see an overview camera and stay as spectators.
 
@@ -70,14 +79,15 @@ src/
                            Tool placeholders, grip weld, removal; gameplay state is separate
                            from the visual Tool model (for future pixel-art weapon sprites)
     CombatService.luau     attack validation, knife arc + LOS, gun raycast, damage, death
-    RoundService.luau      Intermission -> Round -> PostRound state machine, win checks,
-                           leave handling, mid-round join handling
+    RoundService.luau      Intermission -> RoleReveal -> Preparation -> Round -> PostRound
+                           state machine, personal snapshots, win checks, join/leave handling
     ServerMain.server.luau boots all server modules (character hook, remotes, loop)
   client/
     ClientMain.client.luau wires the client modules, receives StateUpdate/Notify
     CameraController.luau  scriptable top-down camera, aim point from screen position
-    HudController.luau     placeholder pixel-style HUD: role, timer, alive count, toasts,
-                           death overlay, result banner
+    HudController.luau     placeholder pixel-style HUD: phase label, countdown, role card,
+                           toasts, death overlay, result banner
+    RoleRoulette.luau      private client-side slot-machine role reveal animation
     InputController.luau   mouse/touch -> Attack remote (only when allowed)
     EffectsController.luau placeholder attack effects (slash, tracer, hit flash)
   tests/
@@ -99,7 +109,7 @@ ServerScriptService
   PM_Tests             (Folder)  RunTest (Script)
 StarterPlayer.StarterPlayerScripts
   PM_Client            (Folder)  ClientMain (LocalScript), CameraController,
-                                 HudController, InputController, EffectsController
+                                 HudController, RoleRoulette, InputController, EffectsController
 Workspace
   PM_Map               (Folder)  placeholder arena + lobby (built by tools/build-map.luau)
 ```
@@ -108,7 +118,7 @@ Workspace
 
 | Remote | Direction | Purpose |
 |---|---|---|
-| `StateUpdate` | Server -> client | personal snapshot: state, time, round, role, alive, weapon, equipped, ammo, result |
+| `StateUpdate` | Server -> client | personal snapshot: state, time, round, own role, alive, weapon, equipped, ammo, result (weapon data only in Round) |
 | `RequestState` | Client -> server | ask for a snapshot on join |
 | `Notify` | Server -> client | short HUD toast message |
 | `Attack` | Client -> server | aim point on the player's plane; server validates everything (weapon must be equipped) |
@@ -116,8 +126,9 @@ Workspace
 | `CombatFeedback` | Server -> all | visual effect events: `KnifeSwing`, `KnifeHit`, `GunShot` |
 
 Replicated weapon visibility for every client uses character attributes on the player's character:
-`PM_Weapon` (weapon name or nil) and `PM_WeaponEquipped` (boolean). When a weapon is hidden, the
-Tool is destroyed and the attribute becomes `false`. Future pixel-art character/weapon sprite code
+`PM_Weapon` (weapon name while equipped, nil while hidden) and `PM_WeaponEquipped` (boolean). When a
+weapon is hidden, the Tool is destroyed, `PM_Weapon` is cleared (the weapon name and role are not
+replicated) and `PM_WeaponEquipped` becomes `false`. Future pixel-art character/weapon sprite code
 can read these attributes without changing the gameplay rules.
 
 Test-only: a string payload `"PM_FOCUS"` on `Attack` is ignored by `CombatService`

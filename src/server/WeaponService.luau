@@ -14,15 +14,27 @@ local lastToggle = {} -- [Player] = os.clock() of the last accepted equip/unequi
 
 -- Replicated character attributes that describe the visual weapon state to every client.
 -- Future pixel-art sprite layers can read these without touching gameplay code.
+-- While a weapon is hidden, PM_Weapon is nil and PM_WeaponEquipped is false, so the
+-- weapon name (and with it the role) is not replicated to other clients.
 WeaponService.ATTR_WEAPON = "PM_Weapon"
 WeaponService.ATTR_EQUIPPED = "PM_WeaponEquipped"
 
-local function setCharacterVisual(character, weaponName, isEquipped)
+-- Weapon is visible and usable: publish the weapon name for sprite layers.
+local function setCharacterEquipped(character, weaponName)
 	if not character then
 		return
 	end
 	character:SetAttribute(WeaponService.ATTR_WEAPON, weaponName)
-	character:SetAttribute(WeaponService.ATTR_EQUIPPED, isEquipped)
+	character:SetAttribute(WeaponService.ATTR_EQUIPPED, true)
+end
+
+-- Weapon is owned but hidden: no weapon name is replicated to other clients.
+local function setCharacterHidden(character)
+	if not character then
+		return
+	end
+	character:SetAttribute(WeaponService.ATTR_WEAPON, nil)
+	character:SetAttribute(WeaponService.ATTR_EQUIPPED, false)
 end
 
 local function clearCharacterVisual(character)
@@ -213,7 +225,9 @@ local function createEquippedTool(player, weaponName)
 	return tool
 end
 
--- Gives a fresh weapon tool to the player and equips it. Resets ammo and equip state.
+-- Gives ownership of the weapon to the player. The weapon starts hidden: no Tool is
+-- created and the equipped state is false. The player must equip it with Q. Resets ammo
+-- and equip state. Returns true on success.
 function WeaponService.giveWeapon(player, weaponName)
 	local character = player.Character
 	if not character then
@@ -232,16 +246,8 @@ function WeaponService.giveWeapon(player, weaponName)
 	else
 		ammo[player] = nil
 	end
-
-	local tool = createEquippedTool(player, weaponName)
-	if not tool then
-		owned[player] = nil
-		ammo[player] = nil
-		return nil
-	end
-	equipped[player] = true
-	setCharacterVisual(character, weaponName, true)
-	return tool
+	setCharacterHidden(character)
+	return true
 end
 
 -- Shows (or re-creates) the player's owned weapon. Keeps the current ammo.
@@ -264,7 +270,7 @@ function WeaponService.equipWeapon(player)
 		return nil
 	end
 	equipped[player] = true
-	setCharacterVisual(character, weaponName, true)
+	setCharacterEquipped(character, weaponName)
 	return true
 end
 
@@ -277,7 +283,7 @@ function WeaponService.unequipWeapon(player)
 	end
 	clearTools(player)
 	equipped[player] = false
-	setCharacterVisual(player.Character, weaponName, false)
+	setCharacterHidden(player.Character)
 	return true
 end
 

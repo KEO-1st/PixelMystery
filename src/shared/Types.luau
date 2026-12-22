@@ -15,9 +15,17 @@ Types.RoleWeapon = {
 
 Types.State = {
 	Intermission = "Intermission",
+	-- Private client-side role roulette animation. Roles are already assigned.
+	RoleReveal = "RoleReveal",
+	-- Ten-second positioning period before weapons are distributed.
+	Preparation = "Preparation",
+	-- Active combat phase. The round timer runs only in this state.
 	Round = "Round",
 	PostRound = "PostRound",
 }
+
+-- Order used by the client role roulette animation.
+Types.RouletteOrder = { "Innocent", "Sheriff", "Killer" }
 
 Types.Winner = {
 	Innocents = "Innocents",

@@ -7,6 +7,13 @@ Config.RoundTime = 120
 Config.PostRoundTime = 6
 Config.MinPlayers = 2
 
+-- Role reveal / preparation (seconds). After the intermission, roles are assigned
+-- and the client shows a private role roulette for RoleRevealTime. Then players
+-- get PreparationTime to move into position before weapons are distributed and
+-- the round timer starts.
+Config.RoleRevealTime = 5
+Config.PreparationTime = 10
+
 -- Character
 Config.WalkSpeed = 18
 

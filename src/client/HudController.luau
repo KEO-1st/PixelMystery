@@ -4,6 +4,8 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Types = require(ReplicatedStorage:WaitForChild("PM_Shared"):WaitForChild("Types"))
+local Config = require(ReplicatedStorage:WaitForChild("PM_Shared"):WaitForChild("Config"))
+local RoleRoulette = require(script.Parent.RoleRoulette)
 
 local HudController = {}
 
@@ -21,6 +23,8 @@ local COLORS = {
 	InnocentsWin = Color3.fromRGB(125, 240, 170),
 	KillerWin = Color3.fromRGB(255, 95, 110),
 	Intermission = Color3.fromRGB(255, 214, 100),
+	RoleReveal = Color3.fromRGB(196, 170, 255),
+	Preparation = Color3.fromRGB(255, 214, 100),
 	Round = Color3.fromRGB(245, 247, 255),
 	PostRound = Color3.fromRGB(190, 210, 255),
 }
@@ -46,6 +50,8 @@ local overlaySubtitle
 
 local lastState = nil
 local lastRoundRevealed = nil
+local revealedRound = nil -- round number whose roulette finished (or was skipped)
+local lastSnapshot = nil
 local bannerToken = 0
 local toastCounter = 0
 local activeToasts = {}
@@ -350,6 +356,7 @@ function HudController.init()
 		return
 	end
 	buildInterface()
+	RoleRoulette.init(gui)
 end
 
 function HudController.toast(text, color, duration)
@@ -396,12 +403,34 @@ function HudController.update(snapshot)
 	if not gui then
 		return
 	end
+	lastSnapshot = snapshot
 	local state = snapshot.state
+	local roundKey = snapshot.roundNumber
 	local seconds = math.max(0, math.ceil(snapshot.timeLeft or 0))
 	local timeText = string.format("%d:%02d", math.floor(seconds / 60), seconds % 60)
 	local playerCount = snapshot.playerCount or 0
 	local minPlayers = snapshot.minPlayers or 2
 	local aliveCount = snapshot.aliveCount or 0
+
+	-- Role roulette (client-side presentation only) --------------------------
+	if state == Types.State.RoleReveal and snapshot.role and snapshot.alive then
+		if not RoleRoulette.isPlaying() and revealedRound ~= roundKey then
+			RoleRoulette.start(roundKey, snapshot.role, Config.RoleRevealTime, function(doneKey)
+				revealedRound = doneKey
+				if lastSnapshot and lastSnapshot.roundNumber == doneKey then
+					HudController.update(lastSnapshot)
+				end
+			end)
+		end
+	elseif RoleRoulette.isPlaying() then
+		if state == Types.State.Preparation or state == Types.State.Round then
+			-- The server already moved on: snap the reel to the real role.
+			RoleRoulette.finishNow()
+		else
+			-- Round cancelled, player left or role is gone: stop without a reveal.
+			RoleRoulette.cancel()
+		end
+	end
 
 	-- Top bar ----------------------------------------------------------------
 	timerLabel.Text = timeText
@@ -411,6 +440,16 @@ function HudController.update(snapshot)
 		stateLabel.TextColor3 = COLORS.Intermission
 		timerLabel.TextColor3 = COLORS.Intermission
 		playersLabel.Text = string.format("PLAYERS %d / %d NEEDED", playerCount, minPlayers)
+	elseif state == Types.State.RoleReveal then
+		stateLabel.Text = "ROLE REVEAL"
+		stateLabel.TextColor3 = COLORS.RoleReveal
+		timerLabel.TextColor3 = COLORS.RoleReveal
+		playersLabel.Text = "GET READY"
+	elseif state == Types.State.Preparation then
+		stateLabel.Text = "PREPARATION"
+		stateLabel.TextColor3 = COLORS.Preparation
+		timerLabel.TextColor3 = (seconds <= 3) and COLORS.Killer or COLORS.Preparation
+		playersLabel.Text = "WEAPONS UNLOCK AT ROUND START"
 	elseif state == Types.State.Round then
 		stateLabel.Text = "ROUND " .. tostring(snapshot.roundNumber or "")
 		stateLabel.TextColor3 = COLORS.Round
@@ -424,9 +463,50 @@ function HudController.update(snapshot)
 	end
 
 	-- Role card --------------------------------------------------------------
-	if state == Types.State.Round and snapshot.role then
+	local isSpectatorState = state == Types.State.RoleReveal
+		or state == Types.State.Preparation
+		or state == Types.State.Round
+	if state == Types.State.RoleReveal and snapshot.role and snapshot.alive then
+		if revealedRound == roundKey then
+			local role = snapshot.role
+			if role == Types.Role.Killer then
+				roleLabel.Text = "KILLER"
+				roleLabel.TextColor3 = COLORS.Killer
+			elseif role == Types.Role.Sheriff then
+				roleLabel.Text = "SHERIFF"
+				roleLabel.TextColor3 = COLORS.Sheriff
+			else
+				roleLabel.Text = "INNOCENT"
+				roleLabel.TextColor3 = COLORS.Innocent
+			end
+			roleHint.Text = "Get in position. Your weapon arrives when the round starts."
+		else
+			roleLabel.Text = "???"
+			roleLabel.TextColor3 = COLORS.Muted
+			roleHint.Text = "Picking your role..."
+		end
+		roleCard.Visible = true
+	elseif state == Types.State.Preparation and snapshot.role then
 		local role = snapshot.role
-		local equipped = snapshot.equipped ~= false
+		if role == Types.Role.Killer then
+			roleLabel.Text = "KILLER"
+			roleLabel.TextColor3 = COLORS.Killer
+			roleHint.Text = snapshot.alive and "Get in position. Knife unlocks at round start."
+				or "You were eliminated."
+		elseif role == Types.Role.Sheriff then
+			roleLabel.Text = "SHERIFF"
+			roleLabel.TextColor3 = COLORS.Sheriff
+			roleHint.Text = snapshot.alive and "Get in position. Gun unlocks at round start."
+				or "You were eliminated."
+		else
+			roleLabel.Text = "INNOCENT"
+			roleLabel.TextColor3 = COLORS.Innocent
+			roleHint.Text = snapshot.alive and "Unarmed. Move into position." or "You were eliminated."
+		end
+		roleCard.Visible = true
+	elseif state == Types.State.Round and snapshot.role then
+		local role = snapshot.role
+		local equipped = snapshot.equipped == true
 		if role == Types.Role.Killer then
 			roleLabel.Text = "KILLER"
 			roleLabel.TextColor3 = COLORS.Killer
@@ -448,7 +528,7 @@ function HudController.update(snapshot)
 			roleHint.Text = snapshot.alive and "Unarmed. Survive and hide." or "You were eliminated."
 		end
 		roleCard.Visible = true
-	elseif state == Types.State.Round then
+	elseif isSpectatorState then
 		roleLabel.Text = "SPECTATOR"
 		roleLabel.TextColor3 = COLORS.Muted
 		roleHint.Text = "You will join the next round."
@@ -463,12 +543,12 @@ function HudController.update(snapshot)
 	end
 
 	-- Attack hint ------------------------------------------------------------
+	local verb = UserInputService.PreferredInput == Enum.PreferredInput.Touch and "TAP" or "CLICK"
 	local armed = state == Types.State.Round
 		and snapshot.alive
 		and (snapshot.role == Types.Role.Killer or snapshot.role == Types.Role.Sheriff)
 	if armed then
-		local verb = UserInputService.PreferredInput == Enum.PreferredInput.Touch and "TAP" or "CLICK"
-		local equipped = snapshot.equipped ~= false
+		local equipped = snapshot.equipped == true
 		if snapshot.role == Types.Role.Killer then
 			if equipped then
 				statusLabel.Text = verb .. " TO STAB WITH YOUR KNIFE  -  Q TO HIDE"
@@ -483,6 +563,15 @@ function HudController.update(snapshot)
 			end
 		end
 		statusPanel.Visible = true
+	elseif state == Types.State.Preparation and snapshot.alive and snapshot.role then
+		if snapshot.role == Types.Role.Killer then
+			statusLabel.Text = "PREPARATION  -  YOUR KNIFE UNLOCKS WHEN THE ROUND STARTS"
+		elseif snapshot.role == Types.Role.Sheriff then
+			statusLabel.Text = "PREPARATION  -  YOUR GUN UNLOCKS WHEN THE ROUND STARTS"
+		else
+			statusLabel.Text = "PREPARATION  -  FIND A HIDING SPOT"
+		end
+		statusPanel.Visible = true
 	else
 		statusPanel.Visible = false
 	end
@@ -493,7 +582,7 @@ function HudController.update(snapshot)
 		overlayTitle.Text = "YOU WERE ELIMINATED"
 		overlayTitle.TextColor3 = COLORS.Killer
 		overlaySubtitle.Text = "Spectating - the round continues"
-	elseif state == Types.State.Round and not snapshot.role then
+	elseif isSpectatorState and not snapshot.role then
 		overlay.Visible = true
 		overlayTitle.Text = "ROUND IN PROGRESS"
 		overlayTitle.TextColor3 = COLORS.Muted
@@ -512,12 +601,20 @@ function HudController.update(snapshot)
 		lastState = state
 	end
 
-	if state == Types.State.Round and snapshot.role and snapshot.alive and snapshot.roundNumber ~= lastRoundRevealed then
-		lastRoundRevealed = snapshot.roundNumber
+	-- Role reveal banner: shown once the roulette has stopped on the real role.
+	local roleRevealed = snapshot.role ~= nil
+		and snapshot.alive
+		and (
+			state == Types.State.Preparation
+			or state == Types.State.Round
+			or (state == Types.State.RoleReveal and revealedRound == roundKey)
+		)
+	if roleRevealed and roundKey ~= lastRoundRevealed then
+		lastRoundRevealed = roundKey
 		if snapshot.role == Types.Role.Killer then
-			showBanner("YOU ARE THE KILLER", "Eliminate everyone before time runs out.", COLORS.Killer, 3.5)
+			showBanner("YOU ARE THE KILLER", "Get in position. Your Knife unlocks when the round starts.", COLORS.Killer, 3.5)
 		elseif snapshot.role == Types.Role.Sheriff then
-			showBanner("YOU ARE THE SHERIFF", "Find and eliminate the Killer.", COLORS.Sheriff, 3.5)
+			showBanner("YOU ARE THE SHERIFF", "Get in position. Your Gun unlocks when the round starts.", COLORS.Sheriff, 3.5)
 		else
 			showBanner("YOU ARE INNOCENT", "Stay alive and help the Sheriff.", COLORS.Innocent, 3.5)
 		end

@@ -4,6 +4,89 @@ Newest entries are at the top. Each entry says what changed, what was tested, th
 
 ---
 
+## 2026-12-22 - Round sequence: private role roulette, 10 s preparation, hidden weapon start
+
+**Type:** gameplay flow + client presentation. Server-authoritative roles unchanged.
+
+### Changed
+
+- `src/shared/Config.luau`: added `Config.RoleRevealTime = 5` and `Config.PreparationTime = 10`.
+- `src/shared/Types.luau`: added `Types.State.RoleReveal` and `Types.State.Preparation`,
+  `Types.RouletteOrder = { "Innocent", "Sheriff", "Killer" }`.
+- `src/server/RoundService.luau`: new flow Intermission -> RoleReveal -> Preparation -> Round ->
+  PostRound. Roles are assigned and players spawn in the arena for RoleReveal. No weapons exist
+  until Preparation ends; the Round timer starts only when the combat phase starts.
+  - `buildSnapshot` now returns the player's own role during RoleReveal/Preparation/Round; weapon, ammo
+    and equipped data only exist in Round. `RoundService.getSnapshotFor(player)` read helper added
+    (used by tests).
+  - `getLastPhaseDurations()` records the measured RoleReveal/Preparation durations.
+  - `startCombatPhase()` gives Killer Knife and Sheriff Gun (ownership only, hidden).
+  - Leaving during RoleReveal/Preparation cancels the round safely (`roundCancelRequested`); joining
+    during them is a spectator for the current round. Mid-round leave rules (Killer -> Innocents
+    win; Sheriff -> Innocent promoted) are unchanged, except a promoted Innocent gets the Gun hidden
+    and equips it with Q.
+  - `finishRound`/`checkWin` work in any active-round phase.
+- `src/server/WeaponService.luau`: `giveWeapon` now grants ownership only (no Tool, `equipped=false`,
+  attributes hidden). `setCharacterEquipped`/`setCharacterHidden`. While hidden, `PM_Weapon` is cleared
+  and `PM_WeaponEquipped=false`, so the weapon name (and role) is not replicated to other clients.
+- `src/client/RoleRoulette.luau` (new): private slot-machine roulette. Builds a vertical reel of
+  Innocent / Sheriff / MURDERER labels (MURDERER is the Killer role display label), scrolls with
+  quadratic ease-out over `RoleRevealTime`, stops on the player's real role, flashes, then hides.
+  Presentation only; supports `cancel()` (round cancelled/left) and `finishNow()` (server moved on).
+- `src/client/HudController.luau`: HUD supports ROLE REVEAL and PREPARATION phases, phase countdown,
+  `???` / `Picking your role...` during the spin, role hints during preparation, weapon-locked bottom
+  hint, role banner shown after the roulette stops; hidden weapon hints in Round.
+- `tools/deploy.mjs`: added `RoleRoulette` to the manifest (17 scripts).
+- New live tools: `tools/client-roulette-read.luau`, `tools/live-round-sequence-check.luau`.
+- `src/tests/RunTest.server.luau`: new/extended checks (see Tested). `PM_Overlay`/R4 equip the hidden
+  weapons before attacking. Harness timeout 380 s; `tools/run-regression.sh` luau timeout 440 s.
+- Docs updated: `README.md`, `AGENTS.md`, `PROJECT_STATUS.md`, `TESTING.md`.
+- `PixelMystery.rbxl`: saved after the tests.
+
+### Tested
+
+- `node tools/quick-check.mjs`: `PASS: 40 quick checks passed`.
+- `node tools/deploy.mjs`: all 17 scripts `OK`, `ALL_OK=true`.
+- Live solo Play (`PM_Visual`, MCP `execute_luau` on Client + `user_keyboard_input`): RoleReveal started
+  with `roleLabel=???`; phase lasted 4.85 s; `RoleRoulette` visible 4.55 s, reel moved Y 0 -> -1397,
+  labels seen INNOCENT/MURDERER/SHERIFF, final item MURDERER (Killer). Preparation lasted 10.05 s with
+  countdown 0:10 -> 0:01, role known (`KILLER`), `tools=0`, no weapon attributes. Round start showed
+  `ROUND 3` with timer `2:00`, `Knife hidden. Q equips it.` / `PRESS Q TO EQUIP YOUR KNIFE`,
+  `tools=none`, `attrEquipped=false`, `attrWeapon=nil`. First real Q press equipped the Knife
+  (`tools=Knife`, `attrEquipped=true`, `attrWeapon=Knife`, Q TO HIDE hints); second Q press hid it
+  again. Client log `rawErrors=2 scriptErrors=0 -> NO_SCRIPT_ERRORS`. PASS.
+- `PM_Prototype` (3 clients, 3:40 total): **`PASS: 258 checks passed`** (`tools/mp-out.txt`).
+  New checks cover: RoleReveal duration and private per-player role snapshots (own role only, no
+  other role fields, no weapon data), RoleReveal equip/attack ignored, Preparation countdown/movement
+  and locked weapons, Round timer starting after preparation, hidden weapon start for Killer and
+  Sheriff (`PM_Weapon=nil`), manual Q equip, hidden attack blocked, re-equip restores combat, R7 join
+  during Preparation via `StudioTestService:AddPlayers(1)` (spectator, no role/weapon, joins next),
+  R8 leave during Preparation (round cancelled safely, no result, roles cleared, lobby restored);
+  all earlier R1-R6 combat/win/leave checks still pass.
+- `PM_Overlay` (3 clients): `PASS: overlay test | focused=Player3 | killer=Player1 | sheriff=Player2 |
+  death overlay and Innocents win banner were shown`. The parallel watcher could not save screenshots
+  because Studio focused the Server view (`screen_capture` only captures Client views); the test
+  itself passed. No new client HUD errors were seen in the live solo check.
+
+### Decisions
+
+- Roulette is client-side presentation only. The server assigns roles and sends each player a personal
+  snapshot; the roulette uses that role as the reel's final item. No other player's role is sent.
+- Weapons are distributed (ownership only) at the start of the combat phase, after Preparation ends,
+  and start hidden. Players must press Q to equip. Hiding never changes the role.
+- Leaving during RoleReveal/Preparation cancels the round to Intermission (no winner) instead of
+  awarding a win before combat; mid-round leaves keep the old rules.
+- Hidden weapons no longer replicate `PM_Weapon`; only equipped weapons publish the weapon name.
+- Kept existing combat, ammo, cooldown, validation and win conditions unchanged.
+
+### Open issues / next
+
+- Live Sheriff Q key and real two-account testing remain manual / not done.
+- Part 2 (2.5D pixel-art character architecture and first prototype) starts after this milestone.
+- Placeholder art only.
+
+---
+
 ## 2026-12-22 - Weapon equip/unequip (role concealment) for Killer and Sheriff
 
 **Type:** gameplay feature. Server-authoritative weapon equip/hide with Q control, HUD hint and tests.

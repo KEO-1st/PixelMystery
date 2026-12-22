@@ -6,26 +6,35 @@ Last updated: 2026-12-22
 
 - **Playable prototype**: one full round loop works with 2-3 players in Studio multiplayer tests.
 - **Repository**: private GitHub repository `KEO-1st/PixelMystery`, branch `main`.
-- **Last verified test run**: 2026-12-22 weapon equip/unequip pass: `PM_Prototype` 164 checks,
-  `PM_Overlay` PASS, live Q key test PASS. See DEVLOG.md.
+- **Last verified test run**: 2026-12-22 round sequence pass: `PM_Prototype` 258 checks,
+  `PM_Overlay` PASS, live roulette/preparation/Q key test PASS. See DEVLOG.md.
 - **Art**: placeholder. **Sounds**: none. **New animations**: none yet.
 
 ## Completed and verified features
 
 Gameplay (server-authoritative):
 
-- [x] Intermission -> Round -> PostRound round loop (`RoundService`).
+- [x] Intermission -> RoleReveal (5 s private roulette) -> Preparation (10 s) -> Round (120 s) ->
+      PostRound round loop (`RoundService`). The round timer starts only after Preparation.
+- [x] Role roulette: client-side slot-machine animation (`RoleRoulette.luau`) cycling Innocent,
+      Sheriff and MURDERER, slowing down and stopping on the real role. Server assigns roles; each
+      personal snapshot carries only the receiver's own role. Handles join/leave/round cancel.
+- [x] Preparation: players know their role and can move; no weapons exist yet.
+- [x] Join/leave during the new phases: a joining player waits in the lobby as a spectator and plays
+      the next round; leaving during RoleReveal/Preparation cancels the round safely to Intermission.
 - [x] Lobby with no weapons; arena spawn points; characters respawn each round.
 - [x] Random role assignment: 1 Killer, 1 Sheriff (with >= 2 players), rest Innocents (`RoleService`).
 - [x] Killer weapon: Knife (cooldown 0.7 s, range 7, 100 damage, frontal arc, walls block).
 - [x] Sheriff weapon: Gun (cooldown 1.0 s, range 250, 100 damage, 3 bullets, raycast).
 - [x] Innocents cannot attack (server ignores their requests).
-- [x] Weapon equip/unequip role concealment for Killer and Sheriff: Q toggles the weapon, hidden
-      weapon is removed from the character/backpack and replicated attribute `PM_WeaponEquipped`
-      becomes false, hidden weapon cannot attack, real role never changes. Server-authoritative
+- [x] Weapon equip/unequip role concealment for Killer and Sheriff: weapons are **owned but start
+      hidden (unequipped)** when the combat phase starts; Q equips/unequips. Hidden weapon is removed
+      from the character/backpack, `PM_WeaponEquipped=false` and `PM_Weapon=nil` (weapon name not
+      replicated), hidden weapon cannot attack, real role never changes. Server-authoritative
       (owned/equipped state in `WeaponService`, `Equip` remote validated in `CombatService`,
       0.3 s cooldown against spam). Weapon state resets each round, on death, on leave and on role
-      change. HUD shows the Q hint and equipped/hidden state.
+      change. A promoted Sheriff gets a hidden Gun and equips it with Q. HUD shows phase/countdown,
+      role, Q hint and equipped/hidden state.
 - [x] Server-side grip weld so slow clients and clientless test bots keep the weapon in hand.
 - [x] Death: weapons removed, toast to all, body removed after fade, overview camera for dead players.
 - [x] Win conditions: Killer eliminated -> Innocents win; all others eliminated -> Killer wins;
@@ -48,12 +57,18 @@ Client:
 
 Testing and tooling:
 
-- [x] Automated 3-client test `PM_Prototype`: **164 checks passed** (`tools/mp-out.txt` from the last run).
-      Covers Killer knife equip/unequip, Sheriff gun equip/holster, hidden weapon cannot attack,
-      re-equip restores combat, Innocents cannot equip, replicated visibility state, dead players,
-      round reset, equip spam/invalid payloads, plus all earlier win/ammo/cooldown/combat checks.
-- [x] Live real Q key press tested in a solo Killer round (`PM_Visual`): Knife hidden and restored,
-      replicated Tool/attribute and HUD hints updated correctly.
+- [x] Automated 3-client test `PM_Prototype`: **258 checks passed** (`tools/mp-out.txt` from the last run).
+      Covers RoleReveal duration (~5 s) and private per-player role snapshots, Preparation countdown
+      (~10 s) and movement, weapons locked until Preparation ends, hidden weapon start, Killer/Sheriff
+      manual Q equip, hidden weapon cannot attack, re-equip restores combat, Innocents cannot equip,
+      replicated visibility state (weapon name cleared while hidden), dead players, round reset,
+      equip spam/invalid payloads, join during Preparation (R7), leave during Preparation (R8), plus
+      all earlier win/ammo/cooldown/combat checks (R1-R6).
+- [x] Live solo sequence test (`PM_Visual`, Client DataModel): RoleReveal ~4.85 s with HUD `???`,
+      roulette visible 4.55 s, reel labels INNOCENT/MURDERER/SHERIFF, final item MURDERER (Killer);
+      Preparation 10.05 s countdown 0:10 -> 0:01 with no Tools and no attributes; Round start timer
+      2:00 with no Tool and `PM_WeaponEquipped=false`. First Q equipped the Knife, second Q hid it.
+      Client log: `scriptErrors=0 -> NO_SCRIPT_ERRORS`.
 - [x] Live real mouse input tested for the Killer (knife click kill) and the Sheriff
       (gun miss click, gun hit click), with screenshots captured.
 - [x] Live mid-round join tested with a server-created bot (spectator in round 2, Sheriff in round 3).
@@ -66,7 +81,8 @@ Testing and tooling:
 - [ ] Modular character skins and independent weapon skins. Weapon visibility uses replicated
       character attributes (`PM_Weapon`, `PM_WeaponEquipped`) so pixel-art sprite layers can replace
       the placeholder Tools later, but those sprites do not exist yet.
-- [ ] Final pixel-art characters, tiles, map art and the Alabaster Dawn-style visual pass.
+- [ ] Final pixel-art characters, tiles, map art and the Alabaster Dawn-style visual pass (a
+      technical character prototype is tracked separately in DEVLOG.md).
 - [ ] Sounds and new animations.
 - [ ] Cosmetics, shop, crates, monetization (intentionally deferred).
 - [ ] Joining cross-server, or a lobby for more than 3 players tested at scale.

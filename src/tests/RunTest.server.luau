@@ -238,6 +238,9 @@ if testMode == "PM_Overlay" then
 				end
 				task.wait(0.1)
 			end
+			-- Weapons start hidden: equip them before attacking.
+			CombatService.onEquipRequest(killer, nil)
+			CombatService.onEquipRequest(sheriff, nil)
 			-- Let the role reveal banner fade before the kill.
 			task.wait(5)
 			focused.Character:PivotTo(CFrame.new(0, 4, -8))
@@ -293,6 +296,7 @@ local logLines = {}
 
 local EXPECT_FULL = { total = 3, killer = 1, sheriff = 1, innocent = 1 }
 local EXPECT_DUO = { total = 2, killer = 1, sheriff = 1, innocent = 0 }
+local EXPECT_SOLO = { total = 1, killer = 1, sheriff = 0, innocent = 0 }
 
 local function note(message)
 	print("[PM_TEST] " .. message)
@@ -419,11 +423,14 @@ local function runTest()
 	note("3-player multiplayer test started")
 	workspace:SetAttribute("PM_Stage", "")
 
-	-- Faster timings for the test.
+	-- Faster timings for the test. The first round keeps the real role reveal and
+	-- preparation durations; later rounds use shorter ones to save time.
 	Config.MinPlayers = 3
 	Config.IntermissionTime = 2
 	Config.PostRoundTime = 2
 	Config.RoundTime = 120
+	Config.RoleRevealTime = 5
+	Config.PreparationTime = 10
 
 	local joinStart = os.clock()
 	while #Players:GetPlayers() < 3 do
@@ -454,44 +461,238 @@ local function runTest()
 		"Intermission: equip requests are ignored"
 	)
 
-	-- ================= ROUND 1: killer route =================
-	local roles = waitForRoundStart(1, "R1", EXPECT_FULL)
+	-- ================= ROUND 1: role reveal, preparation, killer route =================
+	-- RoleReveal: the server assigns roles and each player only gets their own role.
+	waitFor(function()
+		return RoundService.getState() == Types.State.RoleReveal
+			and RoundService.getRoundNumber() == 1
+			and RoundService.getAliveCount() == EXPECT_FULL.total
+	end, 20, "R1 role reveal start")
+	local roles = getRoles()
+	check(
+		#roles.killer == 1 and #roles.sheriff == 1 and #roles.innocent == 1,
+		"RoleReveal: one Killer, one Sheriff and one Innocent are assigned"
+	)
 	local killer = roles.killer[1]
 	local sheriff = roles.sheriff[1]
 	local innocent = roles.innocent[1]
 
-	check(RoundService.getTimeLeft() > 100, "R1: round timer is close to 120 seconds")
+	-- Each player's personal snapshot carries only that player's own role.
+	local snapshotRoles = {}
+	for _, player in ipairs(everyone) do
+		local snap = RoundService.getSnapshotFor(player)
+		check(snap.state == Types.State.RoleReveal, "RoleReveal: " .. player.Name .. " snapshot is in RoleReveal")
+		check(snap.role == RoleService.getRole(player), "RoleReveal: " .. player.Name .. " only receives their own role")
+		check(snap.participating == true and snap.alive == true, "RoleReveal: " .. player.Name .. " is a living participant")
+		check(
+			snap.weapon == nil and snap.equipped == false and snap.ammo == nil,
+			"RoleReveal: " .. player.Name .. " gets no weapon data before preparation ends"
+		)
+		local leakedFields = 0
+		for key, value in pairs(snap) do
+			if
+				key ~= "role"
+				and type(value) == "string"
+				and (value == "Killer" or value == "Sheriff" or value == "Innocent")
+			then
+				leakedFields += 1
+			end
+		end
+		check(leakedFields == 0, "RoleReveal: " .. player.Name .. " snapshot has no other role fields")
+		snapshotRoles[player] = snap.role
+	end
+	local snapshotCount = 0
+	for _ in pairs(snapshotRoles) do
+		snapshotCount += 1
+	end
+	check(snapshotCount == EXPECT_FULL.total, "RoleReveal: all 3 players got a private snapshot")
+	check(
+		snapshotRoles[killer] == Types.Role.Killer
+			and snapshotRoles[sheriff] == Types.Role.Sheriff
+			and snapshotRoles[innocent] == Types.Role.Innocent,
+		"RoleReveal: private snapshots match the real roles"
+	)
+
+	-- No weapons exist yet during RoleReveal, and actions are ignored.
+	for _, player in ipairs(everyone) do
+		check(countTools(player) == 0, "RoleReveal: " .. player.Name .. " has no weapon Tool")
+		check(
+			not WeaponService.hasWeapon(player, "Knife") and not WeaponService.hasWeapon(player, "Gun"),
+			"RoleReveal: " .. player.Name .. " owns no weapon yet"
+		)
+		local character = player.Character
+		check(
+			character:GetAttribute(WeaponService.ATTR_WEAPON) == nil
+				and character:GetAttribute(WeaponService.ATTR_EQUIPPED) == nil,
+			"RoleReveal: " .. player.Name .. " has no weapon attributes yet"
+		)
+	end
+	CombatService.onEquipRequest(killer, nil)
+	CombatService.onAttackRequest(killer, getRootPosition(innocent))
+	task.wait(0.2)
+	check(
+		not WeaponService.hasWeapon(killer, "Knife") and countTools(killer) == 0,
+		"RoleReveal: equip requests are ignored during the roulette"
+	)
+	check(
+		RoundService.isAlive(innocent) and RoundService.getAliveCount() == 3,
+		"RoleReveal: attack requests are ignored during the roulette"
+	)
+
+	-- Wait for Preparation and measure the RoleReveal (roulette) duration.
+	waitFor(function()
+		return RoundService.getState() == Types.State.Preparation and RoundService.getRoundNumber() == 1
+	end, 12, "R1 preparation start")
+	local prepTimeLeftAtStart = RoundService.getTimeLeft()
+	local durations = RoundService.getLastPhaseDurations()
+	check(
+		durations.RoleReveal ~= nil
+			and durations.RoleReveal >= Config.RoleRevealTime - 0.3
+			and durations.RoleReveal <= Config.RoleRevealTime + 0.6,
+		string.format(
+			"RoleReveal: roulette phase lasted %.2f s (expected ~%.1f s)",
+			durations.RoleReveal or -1,
+			Config.RoleRevealTime
+		)
+	)
+
+	-- Preparation: roles are known, players can move, weapons are still not distributed.
+	check(
+		prepTimeLeftAtStart <= Config.PreparationTime and prepTimeLeftAtStart >= Config.PreparationTime - 0.6,
+		"Preparation: countdown starts at about 10 seconds"
+	)
+	check(prepTimeLeftAtStart < Config.RoundTime, "Preparation: the round timer has not started")
+	for _, player in ipairs(everyone) do
+		local snap = RoundService.getSnapshotFor(player)
+		check(
+			snap.state == Types.State.Preparation and snap.role == RoleService.getRole(player) and snap.alive == true,
+			"Preparation: " .. player.Name .. " knows their role and is alive"
+		)
+		check(snap.weapon == nil and snap.ammo == nil, "Preparation: " .. player.Name .. " snapshot still has no weapon")
+		check(
+			countTools(player) == 0
+				and not WeaponService.hasWeapon(player, "Knife")
+				and not WeaponService.hasWeapon(player, "Gun"),
+			"Preparation: " .. player.Name .. " has no weapon before the preparation ends"
+		)
+		check(
+			player.Character:GetAttribute(WeaponService.ATTR_EQUIPPED) == nil,
+			"Preparation: " .. player.Name .. " has no weapon attributes yet"
+		)
+	end
+	CombatService.onEquipRequest(killer, nil)
+	CombatService.onEquipRequest(sheriff, nil)
+	check(
+		countTools(killer) == 0
+			and countTools(sheriff) == 0
+			and not WeaponService.isEquipped(killer)
+			and not WeaponService.isEquipped(sheriff),
+		"Preparation: equip requests are ignored before weapons are distributed"
+	)
+
+	-- Players can move during preparation.
+	local beforeMove = getRootPosition(innocent)
+	teleport(innocent, 0, -8)
+	local afterMove = getRootPosition(innocent)
+	check(
+		beforeMove ~= nil and afterMove ~= nil and (afterMove - beforeMove).Magnitude > 0.5,
+		"Preparation: players can move during preparation"
+	)
+
+	-- The preparation countdown goes down while the weapons stay locked.
+	waitFor(function()
+		return RoundService.getState() == Types.State.Preparation and RoundService.getTimeLeft() <= Config.PreparationTime - 2
+	end, 6, "R1 preparation countdown")
+	local midPrepLeft = RoundService.getTimeLeft()
+	check(midPrepLeft > 0 and midPrepLeft < Config.PreparationTime, "Preparation: countdown decreases over time")
+	check(
+		not WeaponService.hasWeapon(killer, "Knife") and not WeaponService.hasWeapon(sheriff, "Gun"),
+		"Preparation: weapons are still not distributed mid-countdown"
+	)
+
+	-- The combat phase starts after preparation.
+	waitFor(function()
+		return RoundService.getState() == Types.State.Round and RoundService.getRoundNumber() == 1
+	end, 14, "R1 round start after preparation")
+	durations = RoundService.getLastPhaseDurations()
+	check(
+		durations.Preparation ~= nil
+			and durations.Preparation >= Config.PreparationTime - 0.3
+			and durations.Preparation <= Config.PreparationTime + 0.6,
+		string.format(
+			"Preparation: lasted %.2f s (expected ~%.1f s)",
+			durations.Preparation or -1,
+			Config.PreparationTime
+		)
+	)
+
+	roles = waitForRoundStart(1, "R1", EXPECT_FULL)
+	killer = roles.killer[1]
+	sheriff = roles.sheriff[1]
+	innocent = roles.innocent[1]
+
+	check(
+		RoundService.getTimeLeft() > Config.RoundTime - 2 and RoundService.getTimeLeft() <= Config.RoundTime,
+		"R1: round timer starts after preparation"
+	)
 	for _, player in ipairs(everyone) do
 		local pos = getRootPosition(player)
 		check(pos ~= nil and math.abs(pos.X) <= 60 and math.abs(pos.Z) <= 60, "R1: " .. player.Name .. " spawned inside the arena")
 	end
-	check(WeaponService.hasWeapon(killer, "Knife"), "R1: Killer has the Knife")
-	check(WeaponService.hasWeapon(sheriff, "Gun"), "R1: Sheriff has the Gun")
+	check(WeaponService.hasWeapon(killer, "Knife"), "R1: Killer owns the Knife")
+	check(WeaponService.hasWeapon(sheriff, "Gun"), "R1: Sheriff owns the Gun")
 	check(not WeaponService.hasWeapon(sheriff, "Knife"), "R1: Sheriff has no Knife")
-	check(countTools(innocent) == 0, "R1: Innocent is unarmed")
+	check(
+		not WeaponService.hasWeapon(innocent, "Knife") and countTools(innocent) == 0,
+		"R1: Innocent is unarmed"
+	)
 	check(WeaponService.getAmmo(sheriff) == Config.Weapons.Gun.Ammo, "R1: Sheriff starts with full ammo")
 
 	local innocentRound1Character = innocent.Character
 
-	-- ===== Weapon equip / unequip (role concealment) checks =====
-	check(WeaponService.isEquipped(killer, "Knife"), "R1: Killer starts with the Knife equipped")
+	-- ===== Weapons start hidden; manual equip with Q =====
+	check(not WeaponService.isEquipped(killer, "Knife"), "R1: Killer's Knife starts hidden (not equipped)")
+	check(not WeaponService.isEquipped(sheriff, "Gun"), "R1: Sheriff's Gun starts hidden (not equipped)")
+	check(countTools(killer) == 0 and countTools(sheriff) == 0, "R1: no weapon Tools are visible at round start")
+	check(killer.Character:FindFirstChild("Knife") == nil, "R1: hidden Knife is not in the Killer character (hidden from other clients)")
+	check(sheriff.Character:FindFirstChild("Gun") == nil, "R1: hidden Gun is not in the Sheriff character (hidden from other clients)")
+	check(
+		killer.Character:GetAttribute(WeaponService.ATTR_EQUIPPED) == false,
+		"R1: replicated weapon visibility state is false for the hidden Knife"
+	)
+	check(
+		killer.Character:GetAttribute(WeaponService.ATTR_WEAPON) == nil,
+		"R1: hidden Knife does not replicate the weapon name"
+	)
 	check(not WeaponService.isEquipped(sheriff, "Knife"), "R1: Sheriff does not own the Knife")
-	check(WeaponService.hasWeapon(killer, "Knife"), "R1: Killer owns the Knife")
+	check(RoleService.getRole(killer) == Types.Role.Killer, "R1: Killer keeps the real Killer role")
+
+	-- Killer equips the Knife with the equip toggle (Q key).
+	CombatService.onEquipRequest(killer, nil)
+	check(WeaponService.isEquipped(killer, "Knife"), "R1: Killer can equip the Knife manually with Q")
+	check(countTools(killer) == 1, "R1: equipped Knife is now on the Killer")
 	check(killer.Character:FindFirstChild("Knife") ~= nil, "R1: equipped Knife is in the Killer character (visible to all clients)")
 	check(
 		killer.Character:GetAttribute(WeaponService.ATTR_EQUIPPED) == true,
 		"R1: replicated weapon visibility state is true for the equipped Knife"
 	)
+	check(
+		killer.Character:GetAttribute(WeaponService.ATTR_WEAPON) == "Knife",
+		"R1: equipped Knife replicates the weapon name"
+	)
 
 	-- Killer hides the Knife with the equip toggle.
+	waitEquipCooldown()
 	CombatService.onEquipRequest(killer, nil)
 	check(WeaponService.hasWeapon(killer, "Knife"), "R1: hidden Killer still owns the Knife")
 	check(not WeaponService.isEquipped(killer, "Knife"), "R1: Killer can unequip the Knife")
 	check(countTools(killer) == 0, "R1: hidden Knife is not in the Killer's hand or backpack")
 	check(killer.Character:FindFirstChild("Knife") == nil, "R1: hidden Knife is removed from the Killer character (hidden from other clients)")
+		check(killer.Character:GetAttribute(WeaponService.ATTR_EQUIPPED) == false,
+		"R1: replicated weapon visibility state is false for the hidden Knife")
 	check(
-		killer.Character:GetAttribute(WeaponService.ATTR_EQUIPPED) == false,
-		"R1: replicated weapon visibility state is false for the hidden Knife"
+		killer.Character:GetAttribute(WeaponService.ATTR_WEAPON) == nil,
+		"R1: hidden Knife no longer replicates the weapon name"
 	)
 	check(RoleService.getRole(killer) == Types.Role.Killer, "R1: hiding the Knife does not change the Killer role")
 
@@ -621,6 +822,11 @@ local function runTest()
 	workspace:SetAttribute("PM_Stage", "")
 	Config.PostRoundTime = 2
 
+	-- Shorter reveal/preparation phases for the remaining rounds (the real durations
+	-- were checked in round 1).
+	Config.RoleRevealTime = 1
+	Config.PreparationTime = 1
+
 	-- ================= ROUND 2: innocents route =================
 	roles = waitForRoundStart(2, "R2", EXPECT_FULL)
 	killer = roles.killer[1]
@@ -628,10 +834,25 @@ local function runTest()
 	innocent = roles.innocent[1]
 	check(RoundService.getAliveCount() == 3, "R2: all 3 players are alive again")
 	check(WeaponService.getAmmo(sheriff) == Config.Weapons.Gun.Ammo, "R2: Sheriff has full ammo again")
-	check(WeaponService.isEquipped(sheriff, "Gun"), "R2: Sheriff starts with the Gun equipped")
-	check(WeaponService.isEquipped(killer, "Knife"), "R2: Killer starts with the Knife equipped again in the new round")
-	check(countTools(sheriff) == 1 and countTools(killer) == 1, "R2: weapons are back at round start (state reset works)")
-	check(sheriff.Character:FindFirstChild("Gun") ~= nil, "R2: equipped Gun is in the Sheriff character (visible to all clients)")
+	check(
+		WeaponService.hasWeapon(sheriff, "Gun") and WeaponService.hasWeapon(killer, "Knife"),
+		"R2: weapons are owned again at round start (state reset works)"
+	)
+	check(
+		not WeaponService.isEquipped(sheriff, "Gun") and not WeaponService.isEquipped(killer, "Knife"),
+		"R2: weapons start hidden again in the new round"
+	)
+	check(countTools(sheriff) == 0 and countTools(killer) == 0, "R2: no weapon Tools are visible at round start")
+	check(
+		sheriff.Character:GetAttribute(WeaponService.ATTR_EQUIPPED) == false
+			and sheriff.Character:GetAttribute(WeaponService.ATTR_WEAPON) == nil,
+		"R2: hidden Gun does not replicate weapon state at round start"
+	)
+
+	-- Sheriff equips the Gun manually with Q.
+	CombatService.onEquipRequest(sheriff, nil)
+	check(WeaponService.isEquipped(sheriff, "Gun"), "R2: Sheriff can equip the Gun manually with Q")
+	check(countTools(sheriff) == 1 and sheriff.Character:FindFirstChild("Gun") ~= nil, "R2: equipped Gun is in the Sheriff character (visible to all clients)")
 
 	-- Put everyone far apart, then let the Sheriff holster the Gun and try to shoot.
 	teleport(sheriff, 0, -6)
@@ -639,6 +860,7 @@ local function runTest()
 	teleport(innocent, -40, 42)
 
 	-- Sheriff holsters the Gun and cannot shoot.
+	waitEquipCooldown()
 	CombatService.onEquipRequest(sheriff, nil)
 	check(WeaponService.hasWeapon(sheriff, "Gun"), "R2: holstered Sheriff still owns the Gun")
 	check(not WeaponService.isEquipped(sheriff, "Gun"), "R2: Sheriff can holster the Gun")
@@ -647,6 +869,10 @@ local function runTest()
 	check(
 		sheriff.Character:GetAttribute(WeaponService.ATTR_EQUIPPED) == false,
 		"R2: replicated weapon visibility state is false for the holstered Gun"
+	)
+	check(
+		sheriff.Character:GetAttribute(WeaponService.ATTR_WEAPON) == nil,
+		"R2: holstered Gun no longer replicates the weapon name"
 	)
 	check(RoleService.getRole(sheriff) == Types.Role.Sheriff, "R2: holstering the Gun does not change the Sheriff role")
 	CombatService.onAttackRequest(sheriff, Vector3.new(0, 4, -20))
@@ -760,6 +986,9 @@ local function runTest()
 	check(focused == innocent, "R4: the focused client is the Innocent")
 	Config.IntermissionTime = 2
 
+	-- Weapons start hidden: equip the Knife and the Gun before the scene starts.
+	CombatService.onEquipRequest(killer, nil)
+	CombatService.onEquipRequest(sheriff, nil)
 	-- Let the role reveal banner fade before the scene starts.
 	task.wait(5)
 	teleport(focused, 0, -8)
@@ -803,7 +1032,11 @@ local function runTest()
 	check(#Players:GetPlayers() == 2, "R5: the Sheriff is gone from the game")
 	check(RoleService.getRole(innocent) == Types.Role.Sheriff, "R5: a living Innocent is promoted to Sheriff")
 	check(WeaponService.hasWeapon(innocent, "Gun"), "R5: the new Sheriff gets the Gun")
-	check(WeaponService.isEquipped(innocent, "Gun"), "R5: the new Sheriff has the Gun equipped")
+	check(not WeaponService.isEquipped(innocent, "Gun"), "R5: the new Sheriff's Gun starts hidden")
+	check(
+		countTools(innocent) == 0 and innocent.Character:FindFirstChild("Gun") == nil,
+		"R5: the promoted Gun is hidden until equipped"
+	)
 	check(WeaponService.getAmmo(innocent) == Config.Weapons.Gun.Ammo, "R5: the new Sheriff starts with full ammo")
 	check(RoundService.getState() == Types.State.Round, "R5: the round continues after the Sheriff leaves")
 	check(RoundService.isAlive(killer), "R5: the Killer is still alive")
@@ -812,7 +1045,10 @@ local function runTest()
 	check(#getRoles().sheriff == 1, "R5: there is still exactly one Sheriff")
 	check(not RoundService.isAlive(sheriff), "R5: the old Sheriff is no longer alive")
 
-	-- The promoted Sheriff eliminates the Killer, so the Innocents can still win.
+	-- The promoted Sheriff equips the Gun with Q, then eliminates the Killer.
+	CombatService.onEquipRequest(innocent, nil)
+	check(WeaponService.isEquipped(innocent, "Gun"), "R5: the promoted Sheriff can equip the Gun with Q")
+	check(countTools(innocent) == 1, "R5: the promoted Sheriff now shows the Gun")
 	teleport(innocent, 0, -8)
 	teleport(killer, 0, -5)
 	CombatService.onAttackRequest(innocent, getRootPosition(killer))
@@ -856,6 +1092,128 @@ local function runTest()
 	check(result6 ~= nil and result6.winner == Types.Winner.Innocents, "R6: Innocents win when the Killer leaves mid-round")
 	check(string.find(result6.reason, "Killer was eliminated", 1, true) ~= nil, "R6: leaving Killer counts as eliminated")
 
+	-- ================= ROUND 7: a player joins during Preparation =================
+	check(#Players:GetPlayers() == 1, "R7: one player remains after the kicks")
+	Config.MinPlayers = 1
+	Config.RoleRevealTime = 3
+	-- The added client needs about 15 s to connect in Studio, so the preparation
+	-- phase stays open long enough for the join to happen during Preparation.
+	Config.PreparationTime = 20
+	Config.RoundTime = 6
+	Config.PostRoundTime = 2
+	waitFor(function()
+		return RoundService.getState() == Types.State.Preparation and RoundService.getRoundNumber() == 7
+	end, 25, "R7 preparation start")
+	local soloPlayer = Players:GetPlayers()[1]
+	check(RoleService.getRole(soloPlayer) == Types.Role.Killer, "R7: the solo player is the Killer during preparation")
+	check(
+		countTools(soloPlayer) == 0 and not WeaponService.hasWeapon(soloPlayer, "Knife"),
+		"R7: solo Killer has no weapon during preparation"
+	)
+	check(
+		RoundService.getSnapshotFor(soloPlayer).role == Types.Role.Killer and RoundService.getSnapshotFor(soloPlayer).weapon == nil,
+		"R7: solo Killer sees only the role during preparation"
+	)
+	local beforeJoinCount = #Players:GetPlayers()
+	local existingPlayers = {}
+	for _, player in ipairs(Players:GetPlayers()) do
+		existingPlayers[player] = true
+	end
+	local joinOk, joinErr = pcall(function()
+		StudioTestService:AddPlayers(1)
+	end)
+	check(joinOk, "R7: a player can join during preparation" .. (joinOk and "" or (" (" .. tostring(joinErr) .. ")")))
+	local bot = nil
+	local stateWhenJoined = nil
+	waitFor(function()
+		for _, player in ipairs(Players:GetPlayers()) do
+			if not existingPlayers[player] then
+				bot = player
+				stateWhenJoined = RoundService.getState()
+				return true
+			end
+		end
+		return false
+	end, 45, "joining player to appear")
+	check(stateWhenJoined == Types.State.Preparation, "R7: the new player joined while the phase was Preparation")
+	if bot then
+		waitFor(function()
+			return bot.Parent == Players and bot.Character ~= nil and bot.Character:FindFirstChild("HumanoidRootPart") ~= nil
+		end, 10, "joining player to spawn in the lobby")
+		waitFor(function()
+			local pos = getRootPosition(bot)
+			return pos ~= nil and pos.Z > 64
+		end, 5, "joining player to wait in the lobby")
+		local botPos = getRootPosition(bot)
+		check(botPos ~= nil and botPos.Z > 64, "R7: the joining player waits in the lobby")
+		check(RoleService.getRole(bot) == nil, "R7: the joining player has no role in the running round")
+		check(not RoundService.isParticipating(bot) and not RoundService.isAlive(bot), "R7: the joining player is a spectator")
+		local botSnap = RoundService.getSnapshotFor(bot)
+		check(
+			botSnap.role == nil and botSnap.weapon == nil and botSnap.participating == false,
+			"R7: the joining player snapshot has no role or weapon"
+		)
+		check(countTools(bot) == 0, "R7: the joining player has no weapons")
+		check(#Players:GetPlayers() == beforeJoinCount + 1, "R7: the joining player was added")
+		check(
+			RoundService.getState() == Types.State.Preparation or RoundService.getState() == Types.State.Round,
+			"R7: the round continues after a joining player arrives during preparation"
+		)
+		roles = waitForRoundStart(7, "R7", EXPECT_SOLO)
+		soloPlayer = roles.killer[1]
+		check(
+			WeaponService.hasWeapon(soloPlayer, "Knife") and not WeaponService.isEquipped(soloPlayer, "Knife"),
+			"R7: solo Killer owns the hidden Knife at round start"
+		)
+		check(
+			not WeaponService.hasWeapon(bot, "Knife") and not WeaponService.hasWeapon(bot, "Gun") and countTools(bot) == 0,
+			"R7: the joining spectator gets no weapon in the running round"
+		)
+		waitFor(function()
+			return RoundService.getState() == Types.State.PostRound
+		end, 20, "R7 PostRound after the round timer runs out")
+		check(RoleService.getRole(bot) == nil, "R7: the spectator still has no role in PostRound")
+	end
+
+	-- ================= ROUND 8: a player leaves during Preparation =================
+	Config.MinPlayers = 2
+	Config.RoleRevealTime = 1
+	Config.PreparationTime = 4
+	Config.RoundTime = 10
+	waitFor(function()
+		return RoundService.getState() == Types.State.Preparation and RoundService.getRoundNumber() == 8
+	end, 25, "R8 preparation start")
+	local round8Roles = getRoles()
+	check(#Players:GetPlayers() == 2, "R8: two players are in the cancelled round")
+	check(#round8Roles.killer == 1 and #round8Roles.sheriff == 1, "R8: roles are assigned to both players")
+	check(
+		not WeaponService.hasWeapon(round8Roles.killer[1], "Knife")
+			and not WeaponService.hasWeapon(round8Roles.sheriff[1], "Gun"),
+		"R8: no weapons are distributed before the preparation ends"
+	)
+	check(
+		countTools(round8Roles.killer[1]) == 0 and countTools(round8Roles.sheriff[1]) == 0,
+		"R8: nobody has a weapon Tool in preparation"
+	)
+	note("R8: kicking the Killer during preparation to cancel the round safely")
+	round8Roles.killer[1]:Kick("pm test: killer leaves during preparation")
+	waitFor(function()
+		return RoundService.getState() == Types.State.Intermission
+	end, 10, "R8 return to Intermission after a player left during preparation")
+	check(RoundService.getState() == Types.State.Intermission, "R8: leaving during preparation cancels the round safely")
+	check(RoundService.getResult() == nil, "R8: a cancelled preparation gives no win result")
+	check(
+		RoleService.getKiller() == nil and #getRoles().killer == 0 and #getRoles().sheriff == 0 and #getRoles().innocent == 0,
+		"R8: roles are cleared after the cancelled round"
+	)
+	check(#Players:GetPlayers() == 1, "R8: the remaining player is still in the game")
+	local remaining = Players:GetPlayers()[1]
+	waitFor(function()
+		local pos = getRootPosition(remaining)
+		return pos ~= nil and pos.Z > 64
+	end, 8, "R8 remaining player to return to the lobby")
+	check(getRootPosition(remaining).Z > 64 and countTools(remaining) == 0, "R8: the remaining player is back in the lobby with no weapons")
+
 	-- The server output must not contain script errors from this test run.
 	local LogService = game:GetService("LogService")
 	local errorLines = {}
@@ -875,8 +1233,8 @@ local function runTest()
 	return string.format("PASS: %d checks passed | %s", checksPassed, table.concat(logLines, " | "))
 end
 
-task.delay(320, function()
-	finish("FAIL: test harness hit the 320s timeout")
+task.delay(380, function()
+	finish("FAIL: test harness hit the 380s timeout")
 end)
 
 task.spawn(function()

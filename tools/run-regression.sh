@@ -10,7 +10,7 @@ ALL=0
 [ "$1" = "--all" ] && ALL=1
 
 echo "== PM_Prototype (3 clients, ~3-5 min)"
-node tools/luau.mjs tools/run-multiplayer-test.luau Edit 380 > tools/mp-out.txt 2>&1
+node tools/luau.mjs tools/run-multiplayer-test.luau Edit 440 > tools/mp-out.txt 2>&1
 tail -c 1200 tools/mp-out.txt | tr '\r' '\n' | tail -5
 if grep -q "PASS:" tools/mp-out.txt; then
   echo "RESULT PM_Prototype: PASS"

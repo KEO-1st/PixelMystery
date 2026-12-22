@@ -22,7 +22,7 @@ Automated results go to `tools/mp-out.txt` and `tools/overlay-out.txt` (git-igno
 node tools/quick-check.mjs
 ```
 
-Checks (expected: `PASS: 38 quick checks passed`):
+Checks (expected: `PASS: 40 quick checks passed`):
 
 - every file in the `tools/deploy.mjs` manifest exists,
 - every `src/**/*.luau` file is in the manifest,
@@ -37,7 +37,7 @@ If you add a new script under `src/`, add it to the manifest or this check fails
 Prerequisite: Roblox Studio is open on `PixelMystery.rbxl` (Edit mode) and the Studio MCP server is on.
 
 ```
-node tools/deploy.mjs                 # all 15 scripts
+node tools/deploy.mjs                 # all 17 scripts
 node tools/deploy.mjs WeaponService   # one script (substring of local or Studio path)
 ```
 
@@ -64,32 +64,44 @@ bash tools/run-regression.sh
 or directly:
 
 ```
-node tools/luau.mjs tools/run-multiplayer-test.luau Edit 380 > tools/mp-out.txt 2>&1
+node tools/luau.mjs tools/run-multiplayer-test.luau Edit 440 > tools/mp-out.txt 2>&1
 tail -c 1200 tools/mp-out.txt
 ```
 
-Expected: **`PASS: 164 checks passed`** (the number grows if checks are added; never remove checks to
-make it pass). Takes 3-5 minutes; the harness has a 320 s timeout.
+Expected: **`PASS: 258 checks passed`** (the number grows if checks are added; never remove checks to
+make it pass). Takes 4-6 minutes; the harness has a 380 s timeout.
 
 What it covers, in order:
 
 - Intermission: 3 players in lobby, no roles, no weapons.
 - Intermission: equip requests are ignored.
-- R1 Killer route: spawn, Knife/Gun given, Killer hides the Knife (Tool removed, replicated attribute
-  false, role unchanged), hidden Killer cannot attack, re-equip restores combat, equip spam and invalid
-  payloads are ignored, Innocent cannot equip, Innocent attack ignored, knife kill, dead player cannot
-  equip or attack, knife cooldown, Killer kills Sheriff -> KILLER WINS banner hold, return to lobby,
-  roles and weapon state cleared, equip requests ignored in PostRound, old body removed.
-- R2 Innocents route: weapons reset and equipped at round start, Sheriff holsters the Gun (Tool
-  removed, attribute false, role unchanged), holstered Sheriff cannot shoot (ammo unchanged),
-  re-equip restores shooting, miss shot uses a bullet, gun cooldown, Innocent ignored, Sheriff shoots
-  Killer -> INNOCENTS WIN, return to lobby.
+- R1 round sequence + Killer route: RoleReveal phase lasts about 5 s, each player snapshot carries
+  only their own role (no other role fields, no weapon data), no weapons/attributes yet, equip and
+  attack requests ignored; Preparation countdown starts at about 10 s, decreases, players can move,
+  weapons stay locked and equip requests are ignored; Round timer starts only after preparation;
+  weapons are owned but start hidden (no Tool, `PM_WeaponEquipped=false`, `PM_Weapon=nil`); Killer
+  equips the Knife with Q, hides it (Tool removed, attribute false, weapon name cleared, role
+  unchanged), hidden Killer cannot attack, re-equip restores combat, equip spam/invalid payloads
+  ignored, Innocent cannot equip or attack, knife kill, dead player cannot equip or attack, knife
+  cooldown, Killer kills Sheriff -> KILLER WINS banner hold, return to lobby, roles and weapon state
+  cleared in PostRound, old body removed.
+- R2 Innocents route: weapons owned but hidden again at round start, Sheriff equips the Gun with Q,
+  holsters it (Tool removed, attribute false, weapon name cleared, role unchanged), holstered Sheriff
+  cannot shoot (ammo unchanged), re-equip restores shooting, miss shot uses a bullet, gun cooldown,
+  Innocent ignored, Sheriff shoots Killer -> INNOCENTS WIN, return to lobby.
 - R3 timeout: round timer runs out -> Innocents win, reason "Time ran out", weapon state cleared.
 - R4 visual round: focused client is the Innocent, dies first (round continues), then Sheriff kills
   Killer -> Innocents win; result hold for the watcher.
-- R5 Sheriff leaves mid-round: living Innocent promoted to Sheriff with full-ammo equipped Gun, round
-  continues, promoted Sheriff shoots Killer -> Innocents win.
+- R5 Sheriff leaves mid-round: living Innocent promoted to Sheriff with full-ammo hidden Gun, equips
+  it with Q, round continues, promoted Sheriff shoots Killer -> Innocents win.
 - R6 Killer leaves mid-round (2 players): Innocents win, reason counts the Killer as eliminated.
+- R7 join during Preparation: a player is added mid-Phase (`StudioTestService:AddPlayers`, takes
+  about 15 s to connect), waits in the lobby as a spectator with no role/weapon, snapshots have no
+  role, the round continues, solo Killer owns the hidden Knife at round start, spectator stays
+  without role/weapon in Round and PostRound.
+- R8 leave during Preparation: two players get roles, no weapons are distributed, the Killer is
+  kicked during Preparation -> the round is cancelled safely back to Intermission with no result,
+  roles cleared, remaining player back in the lobby without weapons.
 - Server log has no script errors (plugin noise ignored).
 
 Optional watcher for screenshots during R1 (`killer_result`) and R4 (`dead`, `result`):
@@ -109,8 +121,11 @@ tail -c 1200 tools/overlay-out.txt
 ```
 
 Expected: `PASS: overlay test | focused=<Player> | killer=<Player> | sheriff=<Player> | death overlay and Innocents win banner were shown`.
-Harness details: intermission 25 s (time for the watcher focus signal), holds the `dead` stage 30 s and the
-`result` stage 28 s, 180 s internal timeout.
+Harness details: intermission 25 s (time for the watcher focus signal), then the real 5 s RoleReveal
+and 10 s Preparation phases before combat, holds the `dead` stage 30 s and the `result` stage 28 s,
+180 s internal timeout. The test equips the hidden Knife and Gun with equip requests before the
+attacks. Watcher screenshots need the Client view focused; if Studio focuses the Server view the
+dead/result screenshots fail while the test itself still runs.
 
 Run the watcher in parallel: `bash tools/capture-watch.sh 190`.
 It polls the focused DataModel, sends the focus signal when the `need_focus` stage appears, saves
@@ -155,13 +170,23 @@ shows `2 / 2`.
 `node tools/luau.mjs tools/run-play-visual.luau Edit 300` starts a solo round as Killer (MinPlayers 1,
 3 s intermission) to inspect the arena, HUD and first-person view quickly.
 
-Live Q check (solo Killer): wait for `ROUND n` in the HUD with about 1:40 left, read the Client HUD
-(`node tools/luau.mjs tools/client-read.luau Client 25`), send Q with `user_keyboard_input`
-(`key_code: "Q"`, `datamodel_type: "Client"`), then read again. Expected: Knife disappears from the
-character (replicated to the client) and HUD shows `Knife hidden. Q equips it.` and
-`PRESS Q TO EQUIP YOUR KNIFE`; a second Q after the 0.3 s cooldown restores the Knife and the
-`Q TO HIDE` hints. The Server DataModel is not focused during Play, so `execute_luau` on Server can
-wait up to 30 s; use the Client HUD or wait for a fresh round when timing the test.
+Live Q check (solo Killer): in the new round weapons start hidden. Wait for `ROUND n` in the HUD,
+read the Client HUD (`node tools/luau.mjs tools/client-roulette-read.luau Client 25`), send Q with
+`user_keyboard_input` (`key_code: "Q"`, `datamodel_type: "Client"`), then read again. Expected: at
+round start `tools=none`, `attrEquipped=false`, `attrWeapon=nil`, HUD shows
+`Knife hidden. Q equips it.` / `PRESS Q TO EQUIP YOUR KNIFE`; the first Q equips the Knife
+(`tools=Knife`, `attrEquipped=true`, `attrWeapon=Knife`, `Q TO HIDE` hints); a second Q after the
+0.3 s cooldown hides it again. The Server DataModel is not focused during Play, so `execute_luau`
+on Server can wait up to 30 s; use the Client HUD or wait for a fresh round when timing the test.
+
+Live round-sequence check (solo Play, `PM_Visual`): run
+`node tools/luau.mjs tools/live-round-sequence-check.luau Client 180` in the Client DataModel while
+Play is running. It waits for `ROLE REVEAL`, samples the `RoleRoulette` UI (visible time, reel
+labels, final item, HUD text), then samples `PREPARATION` (countdown, role hint, status hint, no
+Tools) and the first `ROUND` snapshot (full 2:00 timer, hidden weapon, Q hint). Expected report:
+`revealStart roleLabel=???`, reveal duration about 5 s, reel labels `INNOCENT,MURDERER,SHERIFF`, final
+item = the player's role, preparation duration about 10 s with `tools=0`, then `ROUND 1` with
+`tools=0 attrE=false attrW=nil`. `tools/client-roulette-read.luau` is a one-shot version.
 
 ### 5d. Grip check
 

@@ -30,10 +30,17 @@ Read this file first. Then follow the start-of-task checklist.
 - Characters: anime/pixel-art characters. Skins: modular character skins and independent weapon skins.
 - Roles: **Killer**, **Sheriff**, **Innocents** social-deduction gameplay.
 - Killer and Sheriff **can equip and unequip their weapons to conceal their roles** (Q key).
-  Hiding a weapon must **not** change the real role. Current code: implemented in `WeaponService.luau`
-  (server owns `owned`/`equipped` state, `Equip` remote validated in `CombatService.onEquipRequest`).
-  Combat checks `WeaponService.isEquipped`, not `hasWeapon`. Hidden weapons are destroyed as Tools
-  and marked by the `PM_WeaponEquipped` character attribute for all clients.
+  Weapons **start hidden (unequipped)** when the combat phase begins. Hiding a weapon must **not**
+  change the real role. Current code: implemented in `WeaponService.luau` (server owns
+  `owned`/`equipped` state, `Equip` remote validated in `CombatService.onEquipRequest`). Combat checks
+  `WeaponService.isEquipped`, not `hasWeapon`. Hidden weapons are destroyed as Tools and marked by the
+  `PM_WeaponEquipped` character attribute (`false`, and `PM_Weapon` is cleared so the weapon name is
+  not replicated) for all clients.
+- Round flow: Intermission -> **RoleReveal** (`Config.RoleRevealTime`, 5 s private client roulette,
+  roles already assigned on the server) -> **Preparation** (`Config.PreparationTime`, 10 s movement
+  without weapons) -> Round (weapons distributed hidden, round timer starts) -> PostRound. The
+  roulette is presentation only; each snapshot contains only the receiver's own role. Leaving during
+  RoleReveal/Preparation cancels the round safely; joining then makes the player a spectator.
 - A working playable game comes first. Cosmetics and monetization come later.
 - Development must stay **$0**. No paid APIs, no paid tooling, no subscriptions.
 - Server-authoritative gameplay: the server alone decides roles, weapons, damage, cooldowns and wins.
@@ -67,7 +74,7 @@ Run the smallest tier that covers your change. Details and commands are in `TEST
    `ALL_OK=true`, run the relevant play mode only if logic changed.
 3. **Automated regression** (`PM_Prototype`, 3 clients, about 3-5 minutes): use when round flow, roles,
    weapons, combat, win conditions or joining/leaving changed. Command: `bash tools/run-regression.sh`.
-   Expected: `PASS: 116 checks passed` in `tools/mp-out.txt` (the count changes only if tests are added).
+   Expected: `PASS: 258 checks passed` in `tools/mp-out.txt` (the count changes only if tests are added).
 4. **Visual overlay test** (`PM_Overlay`, 3 clients): use only for HUD, overlay, banner or camera changes.
    `bash tools/run-regression.sh --all` runs it too, or run it alone with `tools/capture-watch.sh` capturing screenshots.
 5. **Live input / join tests** (`PM_LiveGun`, `PM_LiveJoin`, `PM_Visual`): use only for real mouse input,

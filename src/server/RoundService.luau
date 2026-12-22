@@ -18,6 +18,8 @@ local result = nil
 local alive = {} -- [Player] = true while alive in the current round
 local roundPlayers = {} -- [Player] = true when the player is part of the current round
 local pendingJoins = {} -- [Player] = true while a joining player is being placed in the lobby
+local roundCancelRequested = false -- set when a player leaves during RoleReveal/Preparation
+local lastPhaseDurations = {} -- [phaseName] = measured seconds of the last completed countdown phase
 
 local COLOR_SYSTEM = Color3.fromRGB(215, 220, 240)
 local COLOR_KILLER = Color3.fromRGB(255, 95, 110)
@@ -28,6 +30,11 @@ local finishRound -- forward declaration
 local checkWin -- forward declaration
 
 -- Read helpers ---------------------------------------------------------------
+
+-- True while a round is active (pre-combat phases and the combat phase).
+local function isActiveRound()
+	return state == Types.State.RoleReveal or state == Types.State.Preparation or state == Types.State.Round
+end
 
 function RoundService.getState()
 	return state
@@ -43,6 +50,11 @@ end
 
 function RoundService.getResult()
 	return result
+end
+
+-- Measured durations (seconds) of the last completed RoleReveal and Preparation phases.
+function RoundService.getLastPhaseDurations()
+	return lastPhaseDurations
 end
 
 function RoundService.isAlive(player)
@@ -78,16 +90,25 @@ local function notify(player, text, color)
 end
 
 local function buildSnapshot(player)
+	local inRound = isActiveRound()
 	local role = nil
 	local participating = false
 	local weapon = nil
 	local weaponEquipped = false
-	if state == Types.State.Round and roundPlayers[player] then
+	local ammo = nil
+	-- Only the player's own role is ever placed in a snapshot, and each snapshot is
+	-- sent to that player alone. Weapon data exists only in the combat phase.
+	if inRound and roundPlayers[player] then
 		role = RoleService.getRole(player)
 		participating = role ~= nil
-		weapon = WeaponService.weaponForRole(role)
-		if weapon then
-			weaponEquipped = WeaponService.isEquipped(player, weapon)
+		if state == Types.State.Round then
+			weapon = WeaponService.weaponForRole(role)
+			if weapon then
+				weaponEquipped = WeaponService.isEquipped(player, weapon)
+			end
+			if role == Types.Role.Sheriff then
+				ammo = WeaponService.getAmmo(player)
+			end
 		end
 	end
 	return {
@@ -102,9 +123,14 @@ local function buildSnapshot(player)
 		alive = alive[player] == true,
 		weapon = weapon,
 		equipped = weaponEquipped,
-		ammo = (role == Types.Role.Sheriff) and WeaponService.getAmmo(player) or nil,
+		ammo = ammo,
 		result = (state == Types.State.PostRound) and result or nil,
 	}
+end
+
+-- Returns the personal snapshot that would be sent to the player (used by tests).
+function RoundService.getSnapshotFor(player)
+	return buildSnapshot(player)
 end
 
 function RoundService.sendState(player)
@@ -122,7 +148,7 @@ end
 -- Win conditions -------------------------------------------------------------
 
 finishRound = function(winner, reason)
-	if roundOver or state ~= Types.State.Round then
+	if roundOver or not isActiveRound() then
 		return
 	end
 	roundOver = true
@@ -137,7 +163,7 @@ finishRound = function(winner, reason)
 end
 
 checkWin = function()
-	if roundOver or state ~= Types.State.Round then
+	if roundOver or not isActiveRound() then
 		return
 	end
 	local killer = RoleService.getKiller()
@@ -231,7 +257,7 @@ function RoundService.onPlayerAdded(player)
 		CharacterService.spawnAt(player, lobbyCFrame)
 		if not RoundService.isParticipating(player) then
 			CharacterService.teleport(player, lobbyCFrame)
-			if state == Types.State.Round then
+			if isActiveRound() then
 				notify(player, "A round is in progress. You will join the next round.", COLOR_SYSTEM)
 			elseif state == Types.State.PostRound then
 				notify(player, "A new round is starting soon.", COLOR_SYSTEM)
@@ -267,7 +293,7 @@ function RoundService.onPlayerRemoving(player)
 				local chosen = candidates[math.random(1, #candidates)]
 				RoleService.setRole(chosen, Types.Role.Sheriff)
 				WeaponService.giveWeapon(chosen, "Gun")
-				notify(chosen, "The Sheriff left. You are now the Sheriff!", COLOR_SHERIFF)
+				notify(chosen, "The Sheriff left. You are now the Sheriff! Press Q to equip the Gun.", COLOR_SHERIFF)
 				RoundService.broadcastState()
 			end
 			-- Even with nobody left to promote, the round may now be over.
@@ -275,13 +301,18 @@ function RoundService.onPlayerRemoving(player)
 		else
 			checkWin()
 		end
+	elseif (state == Types.State.RoleReveal or state == Types.State.Preparation) and not roundOver then
+		-- Leaving during the role roulette or preparation cancels the round safely.
+		roundCancelRequested = true
 	end
 	RoundService.broadcastState()
 end
 
 -- Round start / end ----------------------------------------------------------
 
-local function startRound()
+-- Starts the round flow: assigns the secret roles and spawns the players in the arena.
+-- The round enters RoleReveal first. No weapons are distributed yet.
+local function beginRoleReveal()
 	waitForPendingJoins()
 
 	local eligible = Players:GetPlayers()
@@ -292,10 +323,11 @@ local function startRound()
 	roundNumber += 1
 	result = nil
 	roundOver = false
+	roundCancelRequested = false
 	alive = {}
 	roundPlayers = {}
-	state = Types.State.Round
-	timeLeft = Config.RoundTime
+	state = Types.State.RoleReveal
+	timeLeft = Config.RoleRevealTime
 
 	RoleService.assign(eligible)
 
@@ -313,21 +345,81 @@ local function startRound()
 			if spawned then
 				alive[player] = true
 			end
-			local role = RoleService.getRole(player)
-			if role == Types.Role.Killer then
-				WeaponService.giveWeapon(player, "Knife")
-				notify(player, "Eliminate everyone before time runs out.", COLOR_KILLER)
-			elseif role == Types.Role.Sheriff then
-				WeaponService.giveWeapon(player, "Gun")
-				notify(player, "Find and eliminate the Killer.", COLOR_SHERIFF)
-			elseif role == Types.Role.Innocent then
-				notify(player, "You are unarmed. Survive and hide.", COLOR_INNOCENT)
-			end
 		end
 	end
 
 	RoundService.broadcastState()
 	return true
+end
+
+-- Starts the preparation phase. Players know their role and can move into position,
+-- but no weapon exists yet.
+local function beginPreparation()
+	if state ~= Types.State.RoleReveal or roundOver then
+		return
+	end
+	state = Types.State.Preparation
+	timeLeft = Config.PreparationTime
+	for _, player in ipairs(Players:GetPlayers()) do
+		if roundPlayers[player] and alive[player] then
+			local role = RoleService.getRole(player)
+			if role == Types.Role.Killer then
+				notify(player, "You are the Killer. Get in position. Your Knife unlocks when the round starts.", COLOR_KILLER)
+			elseif role == Types.Role.Sheriff then
+				notify(player, "You are the Sheriff. Get in position. Your Gun unlocks when the round starts.", COLOR_SHERIFF)
+			elseif role == Types.Role.Innocent then
+				notify(player, "You are unarmed. Get in position and survive.", COLOR_INNOCENT)
+			end
+		end
+	end
+	RoundService.broadcastState()
+end
+
+-- Runs the RoleReveal or Preparation countdown. Returns true when the round must be
+-- cancelled (a player left during the phase or too few players remain).
+local function runCountdownPhase(phaseName, duration)
+	local startedAt = os.clock()
+	while true do
+		if roundCancelRequested then
+			return true
+		end
+		if #Players:GetPlayers() < Config.MinPlayers then
+			return true
+		end
+		if roundOver then
+			lastPhaseDurations[phaseName] = os.clock() - startedAt
+			return false
+		end
+		local remaining = duration - (os.clock() - startedAt)
+		if remaining <= 0 then
+			timeLeft = 0
+			lastPhaseDurations[phaseName] = os.clock() - startedAt
+			return false
+		end
+		timeLeft = remaining
+		RoundService.broadcastState()
+		task.wait(math.min(0.2, remaining))
+	end
+end
+
+-- Starts the combat phase: the round timer starts and weapons are distributed.
+-- Weapons start hidden (owned but not equipped); Killer and Sheriff equip with Q.
+local function startCombatPhase()
+	state = Types.State.Round
+	timeLeft = Config.RoundTime
+	for _, player in ipairs(Players:GetPlayers()) do
+		if roundPlayers[player] and alive[player] then
+			local role = RoleService.getRole(player)
+			if role == Types.Role.Killer then
+				WeaponService.giveWeapon(player, "Knife")
+				notify(player, "Your Knife is hidden. Press Q to equip it.", COLOR_KILLER)
+			elseif role == Types.Role.Sheriff then
+				WeaponService.giveWeapon(player, "Gun")
+				notify(player, "Your Gun is hidden. Press Q to equip it.", COLOR_SHERIFF)
+			end
+		end
+	end
+	RoundService.broadcastState()
 end
 
 local function preparePostRound()
@@ -350,6 +442,7 @@ function RoundService.start()
 			timeLeft = Config.IntermissionTime
 			result = nil
 			roundOver = false
+			roundCancelRequested = false
 			alive = {}
 			roundPlayers = {}
 			RoleService.clear()
@@ -382,19 +475,34 @@ function RoundService.start()
 				continue
 			end
 
-			-- ===== ROUND =====
-			if not startRound() then
+			-- ===== ROLE REVEAL =====
+			if not beginRoleReveal() then
+				continue
+			end
+			if runCountdownPhase("RoleReveal", Config.RoleRevealTime) then
 				continue
 			end
 
-			local deadline = os.clock() + Config.RoundTime
-			while not roundOver and os.clock() < deadline do
-				timeLeft = math.max(0, deadline - os.clock())
-				RoundService.broadcastState()
-				task.wait(0.2)
-			end
+			-- ===== PREPARATION =====
 			if not roundOver then
-				finishRound(Types.Winner.Innocents, "Time ran out before the Killer finished the job.")
+				beginPreparation()
+				if runCountdownPhase("Preparation", Config.PreparationTime) then
+					continue
+				end
+			end
+
+			-- ===== ROUND =====
+			if not roundOver then
+				startCombatPhase()
+				local deadline = os.clock() + Config.RoundTime
+				while not roundOver and os.clock() < deadline do
+					timeLeft = math.max(0, deadline - os.clock())
+					RoundService.broadcastState()
+					task.wait(0.2)
+				end
+				if not roundOver then
+					finishRound(Types.Winner.Innocents, "Time ran out before the Killer finished the job.")
+				end
 			end
 
 			-- ===== POST ROUND =====
