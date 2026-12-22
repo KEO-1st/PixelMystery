@@ -4,6 +4,72 @@ Newest entries are at the top. Each entry says what changed, what was tested, th
 
 ---
 
+## 2026-12-22 (lobby island artwork, quality investigation) - why the previews look soft, and a better conversion
+
+**Type:** investigation + lab tooling + docs only. Pipeline defaults, sheet map, map, gameplay,
+`src/` and originals are unchanged. No artwork was approved, extracted, processed, uploaded or
+linked.
+
+### Found
+
+- The user rejected the Phase 1 previews as lower quality than the sheet. Investigation compared
+  every converted item with the original at the **same display size** (not original enlarged
+  against a smaller crop), with mean CIELAB delta-E and RGB RMSE over all 64 items.
+- **Target size is the largest loss**: area downscale only = 9.17 delta-E / 22.0 RMSE. The crops
+  are 4x-9x larger than the targets (great sakura 471 px -> 80 px). At 1x the art is soft and thin
+  features break (vine garland almost gone, rope fence rope breaks, lantern arms vanish).
+- **Old smart shadow is the second loss (+2.9 delta-E)**: it marked 9696 pixels as shadow, most of
+  them dark anti-aliased edges. It tinted tree/cliff edges purple and snapped alpha to two levels.
+- **Palette reduction is minor (+0.19 delta-E)**: adaptive k-means beats median cut (8.00 vs 8.13
+  delta-E at 2x). 64 colors is not visibly better than 48 (8.00 -> 7.97); 32 is slightly flatter.
+- **Downscale methods (1x)**: area = clean but blurry; nearest = noisy/jagged; dominant = sharp
+  but speckled; medoid = soft; area + unsharp 0.9 = best balance (crisp edges, clean flats).
+- **Candidate chain**: area downscale -> unsharp 0.9 (threshold 3) -> gated shadow (only dark semi
+  pixels with no opaque pixel within 1 px; tint 0.55; bands 0/48/96/144/192) -> adaptive CIELAB
+  k-means palette 48. Keeps real shadows (896 shadow px, 55/64 items) without purple edge fringes.
+- **Resolution with candidate** (mean delta-E): 1x 9.75, 1.25x 8.87, 1.5x 8.57, 2x 8.00; current
+  pipeline 12.23. Visual: 1.5x is clearly cleaner, 2x is best for fountain, notice board, crane,
+  bench, arch and great sakura.
+- **Recommendation**: keep 0.16 studs/px; use 1.5x targets for all 64 items (great sakura
+  120x120, fountain 84x75, arch 45x60, notice board 45x42, grass tile 72x36); optional 2x for hero
+  items; palette 48. World sizes grow 1.5x (great sakura 12.8 -> 19.2 studs; character is 5.1
+  studs); the island layout is not built yet, so this can be used directly. Keeping the old world
+  size would need 0.107 studs/px and is not recommended because pixels would be smaller than
+  character pixels. Full numbers and tables: `assets/QUALITY_INVESTIGATION.md`.
+
+### Changed
+
+- `tools/assets/lab.mjs` (new): alternative downscalers, sharpen, gated shadow, adaptive palette,
+  `convertLab`, source-referenced metrics, comparison renderers.
+- `tools/asset-quality-lab.mjs` (new): read-only lab CLI (`stats`, `stats2`, `compare`, `closeups`,
+  `methods`, `candidates`, `sheets`, `deliver`); writes only to git-ignored
+  `assets/previews/lobby_island/lab/`.
+- `assets/QUALITY_INVESTIGATION.md` (new): findings, measurement tables, recommendation and image
+  list.
+- `assets/README.md`, `PROJECT_STATUS.md`: link to the investigation and state that pipeline
+  defaults are unchanged until the user decides.
+- Deliverable previews (git-ignored): `main-*.png` (original vs current 1x vs improved 1.5x vs 2x),
+  `compare-downscale-methods.png`, `compare-palette-2x.png`, `compare-shadow-gated.png`,
+  `scale-impact.png`, `candidate-contact-1.5x.png`, `candidate-contact-2x.png`,
+  `stats-candidates.json`.
+
+### Tested
+
+- `node tools/asset-quality-lab.mjs stats`, `stats2`, `sheets`, `deliver` ran successfully; all 64
+  items processed in memory. Inspected the main comparisons, downscale methods, palette, shadow
+  and scale images. Source sheet, sheet map and pipeline files are unchanged.
+- `node tools/asset-pipeline.mjs self-test`: 102 checks pass (temp folder; pipeline untouched).
+- NOT run: extract, approve, process, upload, link, Studio deploy/Play (nothing was approved).
+
+### Open issues / next
+
+- Waiting for the user to choose target sizes (1.5x / 2x / per-item) and palette (48 recommended),
+  and to approve integrating the candidate chain into the pipeline. Then: update `sheet.mjs` /
+  `pixel.mjs` / pipeline options, add tests, update `lobby_island.json` targets and palette, rerun
+  previews, get asset approval, then extract/process/upload/link. Phase 4/5 still not started.
+
+---
+
 ## 2026-12-22 (lobby island artwork, Phase 1) - pipeline extensions for the island sheet
 
 **Type:** tooling + docs only. No map, gameplay, `src/` game logic, Milestone 4/5 or Phase 4/5

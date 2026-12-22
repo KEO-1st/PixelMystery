@@ -1,8 +1,23 @@
 # PixelMystery - Project Status
 
-Last updated: 2026-12-22 (island artwork Phase 1: pipeline extensions)
+Last updated: 2026-12-22 (island artwork quality investigation)
 
 ## Current state
+
+- **ISLAND ARTWORK QUALITY INVESTIGATION DONE (2026-12-22)**: the user rejected the Phase 1
+  previews as lower quality than the sheet; nothing is approved or processed. Root causes found at
+  the intended display size: target resolution (largest loss; 1x crops are 4x-9x larger than the
+  target), old smart shadow (tinted 9696 dark anti-aliasing pixels as purple shadow), and thin
+  features breaking at 1x. Palette reduction is minor (+0.19 delta-E); 64 colors is not visibly
+  better than 48. Candidate chain: area downscale -> unsharp 0.9 -> gated shadow (only dark semi
+  pixels away from opaque edges; five soft alpha levels) -> adaptive CIELAB k-means palette 48.
+  Mean delta-E vs original: current 12.23; candidate 1x 9.75, 1.5x 8.57, 2x 8.00. Recommended:
+  keep 0.16 studs/px, 1.5x targets for all 64 items (optional 2x for hero items), palette 48;
+  world sizes grow 1.5x (great sakura 12.8 -> 19.2 studs). Lab tooling:
+  `tools/assets/lab.mjs`, `tools/asset-quality-lab.mjs`; findings and image list in
+  `assets/QUALITY_INVESTIGATION.md`; images in `assets/previews/lobby_island/lab/` (git-ignored).
+  Pipeline defaults, sheet map, gameplay and originals are unchanged. Waiting for the user to
+  choose sizes/palette and approve integration. Phase 4/5 not started.
 
 - **ISLAND ARTWORK PHASE 1 DONE (2026-12-22)**: pipeline extensions only; no map, gameplay or
   `src/` game code changed. Soft sprite model (area-average downscale with an explicit per-asset

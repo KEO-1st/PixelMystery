@@ -239,6 +239,24 @@ Sheet map commands (none of them approves, processes or uploads anything by itse
 The current lobby map is `assets/sheetmaps/lobby_island.json` (64 items cut from the environment
 sheet). Missing artwork that is not on the sheet is listed with prompts in `assets/MISSING_ASSETS.md`.
 
+### Quality investigation tooling
+
+The Phase 1 previews looked softer than the source sheet. `tools/asset-quality-lab.mjs` and
+`tools/assets/lab.mjs` hold the read-only experiments that compared conversion methods at the
+intended display size: nearest vs area downscale, dominant/medoid sampling, unsharp, gated shadow
+handling, adaptive CIELAB palette and larger target sizes. They never approve, extract, process,
+upload or change the sheet map; images go to git-ignored `assets/previews/lobby_island/lab/`.
+
+- `node tools/asset-quality-lab.mjs stats2` - measurement tables (stage attribution, resolution,
+palette).
+- `node tools/asset-quality-lab.mjs deliver` - comparison images (original vs current vs improved
+1.5x/2x, downscale methods, palette, shadows, scale diagram).
+- `node tools/asset-quality-lab.mjs sheets` - all 64 items with the candidate method at 1.5x/2x.
+
+Findings and the recommendation (1.5x targets, gated shadow, unsharp, adaptive palette 48) are in
+`assets/QUALITY_INVESTIGATION.md`. Pipeline defaults and the sheet map stay as they are until the
+user approves the new settings.
+
 ## What the pipeline does to each image
 
 - Decodes PNG (RGB, RGBA, gray, gray-alpha, palette; non-interlaced).
