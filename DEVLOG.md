@@ -4,6 +4,82 @@ Newest entries are at the top. Each entry says what changed, what was tested, th
 
 ---
 
+## 2026-12-22 (later session) - Milestones 1-3 code: characters for all players, pixel world pass, custom hotbar
+
+**Status: CODE WRITTEN, NOT VERIFIED IN STUDIO.** Studio MCP returned `No Studio instance found`
+(three Roblox Studio processes were open on the place but not reachable by the MCP launcher), so no
+deploy, live Play, or multiplayer test ran. Only `node tools/quick-check.mjs` ran: `PASS: 51 quick
+checks passed` (manifest + secret scan). Treat the list below as implemented-but-unverified.
+
+### Milestone 1 - pixel characters in normal play (all players)
+
+- `src/client/PixelCharacterController.luau` rewritten: per-character records for EVERY player
+  (`Players:GetPlayers`/`PlayerAdded`/`CharacterAdded`/`CharacterRemoving`/`PlayerRemoving`), one
+  RenderStepped pass that faces each sprite from that character's `Humanoid.MoveDirection` relative
+  to the local camera, 2-frame idle + 4-frame walk, walk keeps playing when blocked. Own and other
+  players' default parts/accessories/Tools are hidden locally; local nametag/health bar off. Weapon
+  sprite reads `PM_Weapon`/`PM_WeaponEquipped` per character (works for other players). Died hides
+  the billboard; character removal cleans up.
+- Layer is ON by default (`PM_PixelCharacterPrototype` is now only an opt-out when set to `false`).
+- `PixelArtData.luau`: `PIXEL_STUDS` 0.2 -> 0.16 (character about 5.1 studs tall),
+  `STAGE_OFFSET_STUDS = (0, -0.45, 0)` so boots sit on the floor. Billboard `AlwaysOnTop = false`
+  (depth/occlusion kept).
+- `RunTest.server.luau`: `PM_PixelChar` comment updated (fast solo setup; still sets the flag true).
+- `tools/pixel-character-read.luau`: now also prints `otherPlayers=[...]` billboard state and
+  `backpackCoreGui` / `hotbarGui` / `hotbarWeapon` / `hotbarEquipped`.
+
+### Milestone 2 - pixel-art world first pass (plaza + lobby)
+
+- New `src/client/PixelWorldArt.luau`: code-generated placeholder pixel art at the same pixel
+  density as characters (0.16 studs/px): flagstone floor with a mosaic compass medallion (plaza),
+  marble checker floor (lobby), brick/plaster wall textures with cap and base trim, stone wall cap,
+  and a prop sprite sheet (`PROP_RECTS`): Fountain, Column, Plant, Lantern, Bench, Banner.
+  External-art hooks: `ExternalFloorTiles`, `ExternalWallTiles`, `ExternalPropsAtlas` (nil now).
+- New `src/client/PixelWorldController.luau`: client-only visual pass over the existing map parts
+  (no collision/map change): SurfaceGui + Pixelated ImageLabel + EditableImage on floor tops, wall
+  front/back/side faces and wall tops (textures cached per kind+size); 2.5D BillboardGui prop
+  sprites with `AlwaysOnTop = false`. Plaza cylinders and the pedestal are hidden locally and
+  replaced by Column/Fountain sprites; plants, benches and lanterns added. Lobby gets floor, walls
+  and a few plants/lanterns. Other rooms are untouched placeholder blocks.
+- New `tools/pixel-world-read.luau` for live inspection.
+- Honest note: the code-generated tiles/sprites are a rendering proof and placeholder, NOT final
+  art. Real pixel art from Google Flow / Nano Banana is still needed (see README "2.5D pixel-art
+  world" and the header of `PixelWorldArt.luau` for the required tiles/prop sheet layout).
+
+### Milestone 3 - custom hotbar
+
+- New `src/client/HotbarController.luau`: disables the Backpack CoreGui
+  (`StarterGui:SetCoreGuiEnabled(..., false)`), draws a minimal 3-slot hotbar at the bottom
+  (slot 1 = weapon slot: name, READY/HIDDEN, Gun ammo; Q badge) and exposes
+  `HotbarController.setSlot(index, data)` as the inventory foundation. Attributes
+  `PM_HotbarWeapon`/`PM_HotbarEquipped` for tests.
+- `src/server/WeaponService.luau`: Knife and Gun Tools set `ManualActivationOnly = true` (number
+  keys 1-9 cannot equip tools; server/script equip still works). Q stays the only control;
+  weapon ownership, equip state, cooldown and combat rules are unchanged.
+- `src/client/ClientMain.client.luau` wires `HotbarController` and `PixelWorldController`.
+- `tools/deploy.mjs`: manifest 18 -> 21 scripts (HotbarController, PixelWorldArt,
+  PixelWorldController).
+
+### Tested
+
+- `node tools/quick-check.mjs`: PASS: 51 quick checks passed.
+- Nothing else. No Studio deploy, no Play session, no multiplayer run, no screenshots. The visual
+  result, the multi-player sprite layer, weapon sprite on other players, occlusion, hotbar hiding
+  and number-key blocking are all UNVERIFIED.
+
+### Open issues / next (handoff)
+
+- Open Roblox Studio on `PixelMystery.rbxl` with the Studio MCP server reachable, then:
+  `node tools/deploy.mjs` -> `ALL_OK=true`; run `PM_PixelChar` and read with
+  `pixel-character-read.luau` + `pixel-world-read.luau` + `capture.mjs` screenshots; run
+  `PM_Prototype` to check other players' sprites and number-key blocking; then `PM_Overlay` if HUD
+  changed. Fix any Luau/runtime errors found (code was not compiled in Studio yet).
+- World pass is only plaza + lobby and uses placeholder art. Next: request real artwork.
+- Three Roblox Studio processes were started by the launch attempts and are still open; the MCP
+  launcher did not see them.
+
+---
+
 ## 2026-12-22 - 2.5D pixel-art character system: architecture and first prototype (one character)
 
 **Type:** technical prototype (client presentation only). Server/gameplay unchanged; prototype OFF

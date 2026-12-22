@@ -62,14 +62,26 @@ Read this file first. Then follow the start-of-task checklist.
 - Weapon gameplay state (owned, equipped/hidden, ammo) stays in `WeaponService` and is separate from
   the placeholder Tool model (`buildKnife`/`buildGun`/`buildWeapon`). Keep that separation for the
   future modular pixel-art character and weapon sprites. Do not put gameplay checks in the visual model.
-- 2.5D pixel-art character prototype: `PixelArtData.luau` holds original code-generated pixel art
+- 2.5D pixel-art characters: `PixelArtData.luau` holds original code-generated pixel art
   (character atlas, separate Knife/Gun atlas, palette skins) and `PixelCharacterController.luau` is
-  the client presentation layer (BillboardGui + Pixelated ImageLabel + runtime EditableImage). The
-  Roblox character stays as the invisible gameplay proxy (movement, collision, hit detection, Tools
-  unchanged). The prototype is OFF in normal play and turns on only when the server sets
-  `ReplicatedStorage:SetAttribute("PM_PixelCharacterPrototype", true)` (test mode `PM_PixelChar`).
-  Weapon sprites must keep reading `PM_Weapon`/`PM_WeaponEquipped`; never put gameplay state in the
-  visual layer. Keep new artwork original and code-generated or repo-local (no paid assets).
+  the client presentation layer (BillboardGui + Pixelated ImageLabel + runtime EditableImage). It
+  draws a pixel sprite for EVERY player's character in normal play and hides the default 3D avatar
+  locally. The Roblox character stays as the invisible gameplay proxy (movement, collision, hit
+  detection, Tools unchanged). Set `ReplicatedStorage.PM_PixelCharacterPrototype = false` only for
+  debugging. Weapon sprites must keep reading `PM_Weapon`/`PM_WeaponEquipped`; never put gameplay
+  state in the visual layer. Keep new artwork original and code-generated or repo-local (no paid
+  assets).
+- 2.5D pixel-art world: `PixelWorldArt.luau` holds placeholder pixel tiles and prop sprites (same
+  pixel density as characters, `PIXEL_STUDS = 0.16`), and `PixelWorldController.luau` paints them
+  on the existing map parts (SurfaceGui + Pixelated ImageLabel / EditableImage for floors and
+  walls, BillboardGui sprites for props). Map parts stay as gameplay/collision proxies. External
+  artwork (Google Flow / Nano Banana) plugs in through the `ExternalFloorTiles`, `ExternalWallTiles`
+  and `ExternalPropsAtlas` hooks in `PixelWorldArt.luau`. Only the plaza and lobby zones are styled
+  so far; other rooms still use placeholder blocks.
+- Custom hotbar: `HotbarController.luau` disables the default Backpack CoreGui and draws the custom
+  slot bar (slot 1 = weapon). Number keys 1-9 are blocked on the server with
+  `Tool.ManualActivationOnly = true` in `WeaponService`. Q stays the only equip/unequip control;
+  weapon ownership and combat stay server-authoritative.
 - Known Studio noise errors to ignore: `Failed to load plugin ... Assistant_...`, `Assistant plugin version`, `ContentId`.
 
 ## 5. Testing (tiers)
@@ -81,7 +93,7 @@ Run the smallest tier that covers your change. Details and commands are in `TEST
 2. **Studio deploy + solo check** (about 1 minute): deploy the changed file, check `deploy.mjs` reports
    `ALL_OK=true`, run the relevant play mode only if logic changed.
 3. **Automated regression** (`PM_Prototype`, 3 clients, about 3-5 minutes): use when round flow, roles,
-   weapons, combat, win conditions or joining/leaving changed. Command: `bash tools/run-regression.sh`.
+   weapons, combat, win conditions or joining/leaving changed (or after changing weapon Tools). Command: `bash tools/run-regression.sh`.
    Expected: `PASS: 258 checks passed` in `tools/mp-out.txt` (the count changes only if tests are added).
 4. **Visual overlay test** (`PM_Overlay`, 3 clients): use only for HUD, overlay, banner or camera changes.
    `bash tools/run-regression.sh --all` runs it too, or run it alone with `tools/capture-watch.sh` capturing screenshots.

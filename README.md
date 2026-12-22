@@ -92,7 +92,10 @@ src/
     EffectsController.luau placeholder attack effects (slash, tracer, hit flash)
     PixelArtData.luau      original code-generated pixel art: character atlas (4 facings,
                            2 idle + 4 walk frames), Knife/Gun sprites, palette/skins
-    PixelCharacterController.luau  2.5D pixel-art presentation prototype (off in normal play)
+    PixelCharacterController.luau  2.5D pixel-art character layer (all players, on in normal play)
+    HotbarController.luau  custom hotbar; disables the default Backpack UI
+    PixelWorldArt.luau     placeholder pixel tiles/prop sprites + external art hooks
+    PixelWorldController.luau  2.5D pixel-art world layer (plaza + lobby first pass)
   tests/
     RunTest.server.luau    test-only harness; does nothing in normal play
 tools/                     MCP helpers, deploy script, test runners, live test helpers,
@@ -113,7 +116,8 @@ ServerScriptService
 StarterPlayer.StarterPlayerScripts
   PM_Client            (Folder)  ClientMain (LocalScript), CameraController,
                                  HudController, RoleRoulette, InputController, EffectsController,
-                                 PixelArtData, PixelCharacterController
+                                 PixelArtData, PixelCharacterController, HotbarController,
+                                 PixelWorldArt, PixelWorldController
 Workspace
   PM_Map               (Folder)  placeholder arena + lobby (built by tools/build-map.luau)
 ```
@@ -138,11 +142,12 @@ can read these attributes without changing the gameplay rules.
 Test-only: a string payload `"PM_FOCUS"` on `Attack` is ignored by `CombatService`
 and read by `RunTest` to identify the watched client.
 
-## 2.5D pixel-art character prototype (in progress)
+## 2.5D pixel-art character layer (on in normal play)
 
-The prototype is **off in normal play**. The server sets the ReplicatedStorage attribute
-`PM_PixelCharacterPrototype = true` only in test mode `PM_PixelChar`; the normal character and
-round work as before.
+The pixel character layer is **ON in normal play for every player**. Each client draws a pixel
+sprite for all players' characters (including other players) and hides the default Roblox avatars
+locally. Set `ReplicatedStorage.PM_PixelCharacterPrototype = false` only for debugging. The real
+character, Humanoid, collision, hit detection, camera and Tools work as before.
 
 Architecture decisions for the first character:
 
@@ -171,6 +176,33 @@ Architecture decisions for the first character:
 
 What is still placeholder: final character art, more animations (attack/death), lighting integration,
 weapon sprites for all poses/attacks, and multiplayer visual testing of the sprite layer.
+
+## 2.5D pixel-art world (first pass: plaza + lobby)
+
+The map parts stay as gameplay proxies (collision, spawns, raycasts unchanged). The client paints
+pixel art on them:
+
+- **Floors:** `SurfaceGui` on the top face with a Pixelated `ImageLabel` and a runtime
+  `EditableImage` (flagstones + mosaic medallion in the plaza, marble in the lobby).
+- **Walls:** brick/plaster face textures on front, back and side faces, plus a stone cap on top.
+  Textures are cached per kind and size.
+- **Props/decor:** 2.5D `BillboardGui` sprites (fountain, columns, potted plants, lanterns,
+  benches) with `AlwaysOnTop = false`, so geometry in front hides them. The plaza pillars and
+  pedestal are hidden locally and replaced by sprites; their collision stays.
+- **Pixel scale:** one world art pixel = 0.16 studs, the same as characters.
+- **Placeholder art:** `PixelWorldArt.luau` generates the current tiles/sprites in code. This is a
+  rendering proof, **not final art**. External artwork (Google Flow / Nano Banana) plugs in through
+  `ExternalFloorTiles`, `ExternalWallTiles` and `ExternalPropsAtlas` in `PixelWorldArt.luau`
+  (see the comment at the top of that file for the required tile/sheet layout).
+- Only the central plaza and the lobby are styled. The other rooms still show placeholder blocks.
+
+## Custom hotbar
+
+- The default Roblox Backpack CoreGui is disabled on the client (`HotbarController.luau`).
+- Number keys 1-9 cannot equip tools: Knife and Gun Tools have `ManualActivationOnly = true`
+  (server, `WeaponService`). Q remains the only equip/unequip control.
+- A minimal 3-slot custom hotbar is drawn at the bottom (slot 1 = weapon, shows READY/HIDDEN and
+  Gun ammo). `HotbarController.setSlot(index, data)` is the foundation for the future inventory UI.
 
 ## Dependencies
 

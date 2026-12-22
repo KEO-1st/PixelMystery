@@ -75,4 +75,48 @@ local humanoid = character:FindFirstChildOfClass("Humanoid")
 table.insert(out, "rootPos=" .. (root and string.format("(%.1f, %.1f, %.1f)", root.Position.X, root.Position.Y, root.Position.Z) or "nil"))
 table.insert(out, "moveDir=" .. (humanoid and string.format("(%.2f, %.2f, %.2f)", humanoid.MoveDirection.X, humanoid.MoveDirection.Y, humanoid.MoveDirection.Z) or "nil"))
 table.insert(out, "attrWeapon=" .. tostring(character:GetAttribute("PM_Weapon")) .. " attrEquipped=" .. tostring(character:GetAttribute("PM_WeaponEquipped")))
+-- Other players' pixel characters (multiplayer check).
+local others = {}
+for _, other in ipairs(Players:GetPlayers()) do
+	if other ~= player and other.Character then
+		for _, d in ipairs(other.Character:GetDescendants()) do
+			if d:IsA("BillboardGui") and d.Name == "PM_PixelCharacter" then
+				table.insert(
+					others,
+					string.format(
+						"%s: dir=%s anim=%s frame=%s weapon=%s enabled=%s",
+						other.Name,
+						tostring(d:GetAttribute("PM_Direction")),
+						tostring(d:GetAttribute("PM_Anim")),
+						tostring(d:GetAttribute("PM_Frame")),
+						tostring(d:GetAttribute("PM_WeaponSprite")),
+						tostring(d.Enabled)
+					)
+				)
+			end
+		end
+	end
+end
+table.insert(out, "otherPlayers=" .. tostring(#others) .. " [" .. table.concat(others, "; ") .. "]")
+
+-- Custom hotbar and default inventory state.
+local StarterGui = game:GetService("StarterGui")
+local playerGui = player:FindFirstChild("PlayerGui")
+local backpackEnabled = "unknown"
+pcall(function()
+	backpackEnabled = tostring(StarterGui:GetCoreGuiEnabled(Enum.CoreGuiType.Backpack))
+end)
+local hotbar = playerGui and playerGui:FindFirstChild("PM_Hotbar")
+table.insert(
+	out,
+	"backpackCoreGui="
+		.. backpackEnabled
+		.. " hotbarGui="
+		.. tostring(hotbar ~= nil)
+		.. " hotbarWeapon="
+		.. tostring(hotbar and hotbar:GetAttribute("PM_HotbarWeapon"))
+		.. " hotbarEquipped="
+		.. tostring(hotbar and hotbar:GetAttribute("PM_HotbarEquipped"))
+)
+
 return table.concat(out, "\n")

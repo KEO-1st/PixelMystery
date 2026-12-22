@@ -19,8 +19,10 @@ PixelArtData.ATLAS_ROWS = 8
 PixelArtData.STAGE_W = 40
 PixelArtData.STAGE_H = 40
 PixelArtData.CHAR_OFFSET = Vector2.new(8, 4)
-PixelArtData.PIXEL_STUDS = 0.2 -- world size of one art pixel (character is about 6.4 studs tall)
-PixelArtData.STAGE_OFFSET_STUDS = Vector3.new(0, 0, 0) -- from HumanoidRootPart center
+PixelArtData.PIXEL_STUDS = 0.16 -- world size of one art pixel (character is about 5.1 studs tall)
+-- The stage is centered on the HumanoidRootPart. This small drop puts the boots on
+-- the floor for the default R15 root height (about 3 studs above the ground).
+PixelArtData.STAGE_OFFSET_STUDS = Vector3.new(0, -0.45, 0)
 
 PixelArtData.WALK_FRAME_TIME = 0.12
 PixelArtData.IDLE_FRAME_TIME = 0.7

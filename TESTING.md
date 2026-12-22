@@ -22,7 +22,7 @@ Automated results go to `tools/mp-out.txt` and `tools/overlay-out.txt` (git-igno
 node tools/quick-check.mjs
 ```
 
-Checks (expected: `PASS: 45 quick checks passed`):
+Checks (expected: `PASS: 51 quick checks passed`):
 
 - every file in the `tools/deploy.mjs` manifest exists,
 - every `src/**/*.luau` file is in the manifest,
@@ -194,15 +194,21 @@ item = the player's role, preparation duration about 10 s with `tools=0`, then `
 its hand `RightGrip` weld. Expected: `RightGrip` Weld exists with Part0=RightHand, Part1=Handle, and the
 Knife stays in the hand for the whole round.
 
-### 5e. Pixel-art character prototype (`PM_PixelChar`)
+### 5e. Pixel-art characters + world + hotbar (on in normal play)
 
-Solo Play session with the prototype flag on (`ReplicatedStorage.PM_PixelCharacterPrototype = true`,
-1 s reveal, 3 s preparation, 300 s round; the solo player is the Killer, so the Knife is available).
+The pixel character layer and the hotbar are ON in normal play. `PM_PixelChar` is now only a fast
+solo setup (1 s reveal, 3 s preparation, 300 s round; solo player is the Killer). For a multiplayer
+check, run `PM_Prototype` with the client view focused and use `pixel-character-read.luau`: it now
+also prints `otherPlayers=[...]` billboard state, `backpackCoreGui=false`, and `hotbarGui/hotbarWeapon`.
+
+Pixel world check: during any Play session run `node tools/luau.mjs tools/pixel-world-read.luau Client 25`.
+Expected (if EditableImage works): `zones=Plaza,Lobby`, `floorSurfaces>=2`, `wallSurfaces>=...`,
+`propBillboards=...`, `sampleProp=... alwaysOnTop=false`, `pixelated=Enum.ResamplerMode.Pixelated`.
 
 1. Start Play: `node tools/luau.mjs tools/run-play-pixelchar.luau Edit 400` (background; stop it later
    with `node tools/studio.mjs start_stop_play '{"is_start":false}'`).
 2. Read the sprite: `node tools/luau.mjs tools/pixel-character-read.luau Client 25`.
-   Expected: `gui=PM_PixelCharacter enabled=true size=8x8`, `skin=Default`, `direction=down`,
+   Expected: `gui=PM_PixelCharacter enabled=true size=6.4x6.4`, `skin=Default`, `direction=down`,
    `anim=idle`, `sprite=ImageLabel offset=... size=(24,32) pixelated=Enum.ResamplerMode.Pixelated`,
    `spriteContent=Content{SourceType=Object, Object=EditableImage}`, `defaultParts=22 hidden=22`.
 3. Take a screenshot: `node tools/capture.mjs pixel-char-idle Client` and inspect it (the sprite is a
@@ -218,9 +224,10 @@ Solo Play session with the prototype flag on (`ReplicatedStorage.PM_PixelCharact
    `weaponLabel=visible=false`. Weapon label position follows the facing hand anchor
    (`pos=(0.575,0.425)` for down/up, `(0.425,0.425)` for right, `(0.350,0.425)` for left).
 6. Logs: `node tools/luau.mjs tools/log-check.luau Client 25` -> `scriptErrors=0 -> NO_SCRIPT_ERRORS`.
-7. Normal mode check: stop Play, start `PM_Visual` (or normal Play), read with
-   `pixel-character-read.luau` -> `PM_PixelCharacter billboard: NOT FOUND` and the client log has no
-   script errors (the prototype is off without the flag).
+7. Hotbar check: read with `pixel-character-read.luau` -> `backpackCoreGui=false hotbarGui=true`,
+   `hotbarWeapon=none` before the round and `hotbarWeapon=Knife` (HIDDEN, then READY after Q) in the
+   round. Pressing number key 1 must NOT equip or hide the weapon: the Tool stays in the Backpack
+   (`ManualActivationOnly = true`) and only Q toggles it.
 
 Static art data check (Edit DataModel): require `StarterPlayerScripts.PM_Client.PixelArtData` and
 compare `buildCharacterAtlas("Default")` with `buildCharacterAtlas("Moonlight")`: same rects, different

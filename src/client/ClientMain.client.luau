@@ -7,13 +7,17 @@ local HudController = require(script.Parent.HudController)
 local InputController = require(script.Parent.InputController)
 local EffectsController = require(script.Parent.EffectsController)
 local PixelCharacterController = require(script.Parent.PixelCharacterController)
+local HotbarController = require(script.Parent.HotbarController)
+local PixelWorldController = require(script.Parent.PixelWorldController)
 
 local snapshot = nil
 
 CameraController.init()
 HudController.init()
 EffectsController.init(Remotes)
+HotbarController.init()
 PixelCharacterController.init()
+PixelWorldController.init()
 InputController.init(Remotes, function()
 	return snapshot
 end)
@@ -24,6 +28,7 @@ Remotes.StateUpdate.OnClientEvent:Connect(function(newSnapshot)
 	end
 	snapshot = newSnapshot
 	HudController.update(newSnapshot)
+	HotbarController.update(newSnapshot)
 end)
 
 Remotes.Notify.OnClientEvent:Connect(function(payload)

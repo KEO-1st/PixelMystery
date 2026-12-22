@@ -34,8 +34,8 @@ if testMode == "PM_Visual" then
 end
 
 if testMode == "PM_PixelChar" then
-	-- Solo pixel-art character prototype: the client presentation layer turns on
-	-- through a replicated attribute. Gameplay is unchanged.
+	-- Solo fast setup for the pixel-art character layer (it is ON in normal play).
+	-- Gameplay is unchanged.
 	Config.MinPlayers = 1
 	Config.IntermissionTime = 3
 	Config.RoleRevealTime = 1
@@ -43,7 +43,7 @@ if testMode == "PM_PixelChar" then
 	Config.RoundTime = 300
 	Config.PostRoundTime = 30
 	ReplicatedStorage:SetAttribute("PM_PixelCharacterPrototype", true)
-	print("[PM_TEST] PM_PixelChar pixel character prototype mode active")
+	print("[PM_TEST] PM_PixelChar pixel character fast solo mode active")
 	return
 end
 

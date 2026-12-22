@@ -74,6 +74,9 @@ local function buildKnife()
 	tool.Name = "Knife"
 	tool.RequiresHandle = true
 	tool.CanBeDropped = false
+	-- The custom hotbar owns weapon control: number keys 1-9 must not equip tools.
+	-- Scripts (Humanoid:EquipTool on equip) still work.
+	tool.ManualActivationOnly = true
 	tool.ToolTip = "Knife"
 
 	local handle = makePart({
@@ -107,6 +110,8 @@ local function buildGun()
 	tool.Name = "Gun"
 	tool.RequiresHandle = true
 	tool.CanBeDropped = false
+	-- The custom hotbar owns weapon control: number keys 1-9 must not equip tools.
+	tool.ManualActivationOnly = true
 	tool.ToolTip = "Gun"
 
 	local handle = makePart({

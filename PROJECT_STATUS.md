@@ -1,8 +1,14 @@
 # PixelMystery - Project Status
 
-Last updated: 2026-12-22
+Last updated: 2026-12-22 (later session)
 
 ## Current state
+
+- **IN PROGRESS, NOT YET VERIFIED IN STUDIO**: pixel characters ON for all players in normal play,
+  first pixel-art world pass (plaza + lobby, placeholder code-generated art), custom hotbar with the
+  default Backpack disabled. Code is written and passes the static quick check (51 checks). Studio
+  MCP was not reachable in this session, so NO Studio deploy, live or multiplayer test ran for these
+  three changes. See DEVLOG.md top entry for the exact unverified list.
 
 - **Playable prototype**: one full round loop works with 2-3 players in Studio multiplayer tests.
 - **Repository**: private GitHub repository `KEO-1st/PixelMystery`, branch `main`.
@@ -67,8 +73,12 @@ Client:
       shown/hidden from `PM_Weapon` / `PM_WeaponEquipped` without redrawing the character.
 - [x] Skins as palette-only overrides (`Default`, `Moonlight`); same frames and hand anchors
       (verified: identical rects, only palette bytes differ).
-- [x] Prototype gated behind `ReplicatedStorage.PM_PixelCharacterPrototype` (test mode `PM_PixelChar`).
-      Normal play still shows the default character (checked live) with no script errors.
+- [ ] (UNVERIFIED) Pixel characters for ALL players ON in normal play (opt-out attribute `false`),
+      scale set to 0.16 studs/pixel, boots aligned to the floor, default nametag/health bar hidden.
+- [ ] (UNVERIFIED) Pixel-art world first pass: plaza + lobby floors/walls/prop billboards from
+      `PixelWorldArt` (placeholder code-generated tiles, not final art) + external art hooks.
+- [ ] (UNVERIFIED) Custom hotbar: default Backpack CoreGui disabled, `ManualActivationOnly` on Tools,
+      minimal 3-slot hotbar with `setSlot` API.
 
 Testing and tooling:
 
@@ -135,15 +145,19 @@ Testing and tooling:
 
 ## Prioritized next tasks (suggested)
 
-1. **Continue the pixel-art character prototype**: final original character art, attack/death/hit
-   animations, Gun/hand anchor check for every facing, and verify the sprite layer with multiple
-   clients in `PM_Prototype`/`PM_Overlay`.
-2. **Art direction pass**: environment tiles, lobby and arena in the same 2.5D pixel-art direction
-   (Alabaster Dawn-style perspective/lighting, original art).
-3. **Weapon skins** as independent cosmetic layers (read `PM_Weapon`/`PM_WeaponEquipped`).
-4. **Real two-account join test** (Studio Team Test with two logged-in accounts, or published private
+1. **VERIFY the new work in Studio** (Studio MCP was unreachable): deploy with `node tools/deploy.mjs`,
+   run `PM_PixelChar` + `pixel-character-read.luau` + `pixel-world-read.luau` + screenshots, and a
+   `PM_Prototype` run to check other players' sprites and number-key blocking. Fix anything that fails.
+2. **Get real artwork** from Google Flow / Nano Banana (seamless 16x16 floor/wall tiles, 4x/8x export,
+   prop sheet in the `PROP_RECTS` layout), upload to Roblox and fill the `External*` hooks in
+   `PixelWorldArt.luau`. Then extend the zone table to the other rooms.
+3. **Character art + animations**: final original character frames, attack/death animations, Gun anchor
+   check for every facing.
+4. **Results presentation** (Milestone 5) and **gameplay** (Milestone 4: coins, dropped gun, movement
+   penalty) after visual verification.
+5. **Weapon skins** as independent cosmetic layers (read `PM_Weapon`/`PM_WeaponEquipped`).
+6. **Real two-account join test** (Studio Team Test with two logged-in accounts, or published private
    test place) to verify the real Roblox login/join flow and the player list.
-5. **Sounds** and map design (rooms, corridors, spawn points) after the art style is fixed.
 
 ## How to continue (quick reference)
 
