@@ -4,6 +4,85 @@ Newest entries are at the top. Each entry says what changed, what was tested, th
 
 ---
 
+## 2026-12-22 (lobby island artwork, Phase 1) - pipeline extensions for the island sheet
+
+**Type:** tooling + docs only. No map, gameplay, `src/` game logic, Milestone 4/5 or Phase 4/5
+changes. No artwork was approved, processed, uploaded or linked.
+
+### Changed
+
+- `tools/assets/rules.mjs`: new categories `foliage` (`foliage_`), `ground` (`ground_`), `terrain`
+  (`terrain_`), `structures` (`struct_`); `SOFT_SPRITE_CATEGORIES`, `PIXEL_STUDS = 0.16`,
+  `PALETTE_OPTIONS = [32, 48, 64]`, `SOFT_SPRITE_DEFAULTS` (area downscale, smart shadow bands
+  0/80/144/255, shadow tint, palette 48), `REFERENCE_FOLDER`, `SHEETMAP_FOLDER`, `PREVIEW_FOLDER`.
+- `tools/assets/pixel.mjs`: `resizeArea` (premultiplied area-average downscale),
+  `prepareSpriteArea` (`contain` / `fill`), `isShadowPixel`, `processAlpha` (`smart` / `keep` /
+  `hard`), `buildPalette` (median cut), `quantizeColors`.
+- `tools/assets/sheet.mjs` (new): `detectSheetItems` (alpha mask + dilation + connected areas, tight
+  crops in reading order), `loadSheetMap` validation, `convertSheetItem`, `renderContactSheet`,
+  `renderPaletteCompare`, `previewSheetMap`, `extractSheetItems`, `writeDraftSheetMap`.
+- `tools/assets/pipeline.mjs`: soft sprite processing path in `processOne` (area fit -> smart alpha
+  -> palette; records `paletteColors`, color and shadow stats in the manifest); `ensureFolders`
+  adds the new folders (`reference/`, `sheetmaps/`, `previews/` with a `.gitignore`); generated
+  Luau map adds `PixelWorldAssets.Sprites = { [id] = { image, category, width, height } }` with
+  nil image until linked (old `Floors`/`Walls`/`PropsAtlas` entries unchanged). Old categories keep
+  their nearest/hard-alpha behavior as fallback.
+- `tools/asset-pipeline.mjs`: new commands `preview`, `extract`, `detect-sheet`; `validate` also
+  checks sheet maps and new category folders; self-test 50 -> 102 checks.
+- `tools/quick-check.mjs`: 58 -> 62 checks (new categories/folders, palette options, sheet maps
+  valid, sheet sources decode).
+- `assets/reference/`: copies of `lobby_concept.jpg` and `lobby_environment_sheet.png` (SHA-256
+  equal to the originals in `assets/incoming/lobby/`; originals untouched).
+- `assets/sheetmaps/lobby_island.json`: 64 named crops with category, crop box, target art size
+  and notes. Auto-detection found 67 alpha areas; the 3 tiny pebble fragments merge into
+  `terrain_pebbles`, leaving 64 usable items.
+- `assets/MISSING_ASSETS.md`: missing-asset list with target sizes, usage and one Nano Banana
+  prompt per asset (water tiles, waterfalls, fountain water frames, island underside, roots,
+  cloud sea, boats, dock extras, dirt/kerb/mosaic/pond rim/well, extra foliage, glow, characters).
+- `assets/README.md`, `README.md`, `AGENTS.md`, `TESTING.md`, `PROJECT_STATUS.md`: documented the
+  soft sprite model, sheet maps, new commands and categories.
+
+### Tested
+
+- `node tools/asset-pipeline.mjs self-test`: **PASS: 102 checks** in a temp folder. New checks cover
+  new-category names, missing `pixelSize`, smart/keep/hard alpha, shadow banding, 32/48/64
+  quantization, area averaging, soft sprite processing (area-fit + smart shadow + palette32,
+  target size, 4x copy, manifest, Luau `Sprites` entry, link), sheet map load/validation errors,
+  `detect-sheet`, preview outputs (contact sheet, contact-32/48/64, detail compare, index, report),
+  no change to the source sheet/manifest/approved files, `extract` to incoming only with sidecar,
+  no overwrite, approve -> process of an extracted crop, and draft map writing.
+- `node tools/asset-pipeline.mjs preview lobby_island`: wrote 7 files to
+  `assets/previews/lobby_island/` (git-ignored). Inspected the contact sheet and the detail
+  comparison: all 64 items are cut cleanly, shadows stay soft (banded alpha), 32/48/64 outputs
+  contain at most 32/48/64 RGB colors.
+- `node tools/asset-pipeline.mjs validate`: OK. `node tools/quick-check.mjs`: **PASS: 62 checks**.
+- NOT run: Studio deploy, live Play, or any check with processed/linked artwork (nothing was
+  extracted, approved or processed; the generated Luau map only gained an empty `Sprites` table).
+- NOT changed: map, gameplay, `PixelWorldArt`/`PixelWorldController`, placeholders.
+
+### Decisions
+
+- Pixel density stays 0.16 studs per art pixel; target sizes are explicit per asset (for example
+  big sakura 80x80, fountain 56x50, isometric grass tile 48x24, arch 30x40, character reference
+  24x32), never an automatic fixed divisor.
+- Soft shadows are kept for all four sprite categories (`shadowMode: smart`): dark
+  semi-transparent pixels become tinted pixels with banded alpha; light semi-transparent pixels
+  are thresholded. `hard` and `keep` remain available per asset.
+- Palette is not final. Previews use 32, 48 and 64 colors; 48 is the candidate default.
+- Approval flow is unchanged: `extract` only writes `assets/incoming/`; the user must still run
+  `approve` (or move files) before `process`.
+- Floating lobby island and playable maps are separate environments. Separate lobby/match Roblox
+  places with teleportation are planned later, not implemented. Existing map and role rooms stay.
+
+### Open issues / next
+
+- User reviews `assets/previews/lobby_island/contact-sheet.png` and `compare-detail.png` and picks
+  a palette (32/48/64). Then: `extract lobby_island`, `approve`, `process`, upload 4x copies,
+  `link`, deploy, verify in Studio.
+- Phase 4 (isometric renderer/layout module) and Phase 5 (island map) wait for explicit approval.
+
+---
+
 ## 2026-12-22 (artwork pipeline session) - free, approval-gated asset pipeline
 
 **Type:** tooling + central asset mapping. No gameplay, map or Milestone 4 changes. No final

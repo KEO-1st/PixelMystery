@@ -1,8 +1,23 @@
 # PixelMystery - Project Status
 
-Last updated: 2026-12-22 (artwork asset pipeline session)
+Last updated: 2026-12-22 (island artwork Phase 1: pipeline extensions)
 
 ## Current state
+
+- **ISLAND ARTWORK PHASE 1 DONE (2026-12-22)**: pipeline extensions only; no map, gameplay or
+  `src/` game code changed. Soft sprite model (area-average downscale with an explicit per-asset
+  target size at 0.16 studs/px, smart shadow handling with banded shadow alpha, median-cut palette
+  reduction to 32/48/64 colors). New categories `foliage/`, `ground/`, `terrain/`, `structures/`
+  (processed to `processed/{foliage,ground,terrain,structures}/`, generated map entries under
+  `PixelWorldAssets.Sprites` with nil image = placeholder). Sheet maps in `assets/sheetmaps/`,
+  `preview` (non-destructive contact sheets + 32/48/64 color comparison), `extract` (crops to
+  `incoming/` only), `detect-sheet` (alpha crop detection + draft map). Old categories, props atlas
+  and placeholders unchanged. Reference copies in `assets/reference/` (originals untouched).
+  `lobby_island` sheet map has 64 named items (67 alpha areas; 3 tiny pebble fragments merged).
+  Tested: `self-test` 102 checks pass; `quick-check` 62 checks pass; `validate` OK; preview of
+  `lobby_island` written to `assets/previews/lobby_island/` (contact sheet + 32/48/64 + detail
+  compare). NOT done: no approval, processing, upload, linking or Studio check (nothing extracted
+  yet). Waiting for user review of the previews and the palette choice. Phase 4/5 not started.
 
 - **ARTWORK ASSET PIPELINE READY (2026-12-22)**: free, approval-gated pipeline under `assets/`
   (`incoming/` -> user approves -> `approved/` -> `processed/`), CLI `tools/asset-pipeline.mjs`,
@@ -126,9 +141,17 @@ Artwork asset pipeline (2026-12-22, tested in a temp folder only):
       `src/client/PixelWorldAssets.luau`; `PixelWorldArt.luau` copies it into the existing
       `ExternalFloorTiles`/`ExternalWallTiles`/`ExternalPropsAtlas` hooks. Missing IDs keep the
       placeholder. `PixelWorldController.luau` applies the 4x atlas scale to `ImageRectOffset/Size`.
-- [x] Self-test (`node tools/asset-pipeline.mjs self-test`, temp folder only): 50 checks passed
+- [x] Self-test (`node tools/asset-pipeline.mjs self-test`, temp folder only): **102 checks passed**
       (incoming not auto-processed, nearest scaling, hard alpha, transparency, sheet crop, atlas
       placement, manifest, IMPORT.md, Luau map before/after link/unlink, changed-source reset).
+- [x] Phase 1 island extensions: new categories `foliage`, `ground`, `terrain`, `structures`;
+      soft sprite model (area downscale, smart/keep/hard shadow alpha, palette 32/48/64);
+      sheet maps + `preview` / `extract` / `detect-sheet`; sheet map `lobby_island` (64 items);
+      `PixelWorldAssets.Sprites` generated entries (nil until linked); reference copies and
+      `assets/MISSING_ASSETS.md` with prompts. Quick check 62 pass; validate OK. No asset was
+      approved, processed, uploaded or linked; no map/gameplay change; not checked in Studio
+      (nothing in `src/` game logic changed; only the generated map module gained an empty Sprites
+      table).
 - [x] Studio check of the placeholder fallback with the new map module (deployed, solo
       `PM_PixelChar`: Plaza/Lobby placeholder world rendered, 0 script errors).
 - [ ] NOT tested in Studio: rendering with real linked external images; needs approved artwork

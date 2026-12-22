@@ -222,6 +222,17 @@ Approved artwork flows through `assets/`: `incoming/` -> (you approve) `approved
   central Luau map `src/client/PixelWorldAssets.luau`.
 - `node tools/asset-pipeline.mjs link <id> rbxassetid://<ID>` records an uploaded image ID.
 - `node tools/asset-pipeline.mjs validate` / `status` / `self-test` for checks and the temp test.
+- Soft sprite categories for the floating lobby island: `foliage/` (`foliage_`), `ground/`
+  (`ground_`), `terrain/` (`terrain_`) and `structures/` (`struct_`). They use the soft sprite
+  model: area-average downscale to an explicit target size (0.16 studs per art pixel), smart
+  shadow handling, palette reduction to 32/48/64 colors. Old categories keep the old behavior.
+- Sheet maps (`assets/sheetmaps/<id>.json`) cut a multi-object sheet into named crops.
+  `preview <map-id>` writes non-destructive contact sheets and 32/48/64 color comparisons to
+  `assets/previews/<map-id>/`; `extract <map-id>` writes crops to `assets/incoming/` and waits for
+  approval; `detect-sheet <png>` finds crops from the alpha channel. Reference copies of the
+  concept image and environment sheet live in `assets/reference/`.
+- The lobby sheet map is `assets/sheetmaps/lobby_island.json` (64 items). Missing artwork and
+  Nano Banana prompts: `assets/MISSING_ASSETS.md`.
 
 The pipeline never approves or integrates artwork by itself. First targets: floor tiles,
 architecture tiles and environmental props for Plaza and Lobby. Full instructions, naming rules

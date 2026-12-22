@@ -86,6 +86,15 @@ Read this file first. Then follow the start-of-task checklist.
   every asset first. `pixelSize`/prop layout rules live in `tools/assets/rules.mjs` and must match
   `PixelWorldArt.PROP_RECTS` (quick check enforces it). Keep the placeholder fallback working:
   nil image ID = code-generated placeholder. Full workflow: `assets/README.md`.
+  Soft sprite categories for the floating lobby island: `foliage`, `ground`, `terrain`,
+  `structures` (`tools/assets/sheet.mjs`, rules in `tools/assets/rules.mjs`). Sheet maps in
+  `assets/sheetmaps/<id>.json` cut a sheet into crops; `preview <map-id>` writes non-destructive
+  contact sheets and 32/48/64 color comparisons (`assets/previews/`, git-ignored), `extract`
+  writes crops to `assets/incoming/` only. Soft sprites use area downscale + smart shadow + palette
+  reduction; 1 art pixel = 0.16 studs, target size is chosen per asset (never auto-divide).
+  Sheet maps never approve or process; reference art lives in `assets/reference/` (never modified).
+  Lobby island and playable maps are separate environments; do not change the map or gameplay
+  when working on artwork. Missing artwork prompts: `assets/MISSING_ASSETS.md`.
 - Custom hotbar: `HotbarController.luau` disables the default Backpack CoreGui and draws the custom
   slot bar (slot 1 = weapon). Number keys 1-9 are blocked on the server with
   `Tool.ManualActivationOnly = true` in `WeaponService`. Q stays the only equip/unequip control;

@@ -23,7 +23,7 @@ Automated results go to `tools/mp-out.txt` and `tools/overlay-out.txt` (git-igno
 node tools/quick-check.mjs
 ```
 
-Checks (expected: `PASS: 58 quick checks passed`):
+Checks (expected: `PASS: 62 quick checks passed`):
 
 - every file in the `tools/deploy.mjs` manifest exists,
 - every `src/**/*.luau` file is in the manifest,
@@ -31,6 +31,9 @@ Checks (expected: `PASS: 58 quick checks passed`):
 - asset pipeline: `assets/manifest.json` is valid, processed files listed in it exist,
   `PixelWorldAssets.luau` is generated, and `tools/assets/rules.mjs` `PROP_RECTS` matches
   `PixelWorldArt.PROP_RECTS`,
+- new asset categories (`foliage`, `ground`, `terrain`, `structures`) and their folders exist,
+  palette options are 32/48/64, and every sheet map in `assets/sheetmaps/` is valid and its
+  source image exists and decodes,
 - no obvious secret keys in tracked files,
 - prints whether the git tree is clean.
 
@@ -43,13 +46,17 @@ node tools/asset-pipeline.mjs scan       # detect new images in assets/incoming/
 node tools/asset-pipeline.mjs approve <file...>   # your explicit approval: move to assets/approved/
 node tools/asset-pipeline.mjs process    # approved -> processed/, manifest, props atlas, Luau map
 node tools/asset-pipeline.mjs link <id> rbxassetid://<ID>   # record an uploaded Roblox image
-node tools/asset-pipeline.mjs validate   # checks + prop layout drift check
+node tools/asset-pipeline.mjs validate   # checks + prop layout drift check + sheet maps
 node tools/asset-pipeline.mjs status     # incoming, approved, processed, linked assets
+node tools/asset-pipeline.mjs preview lobby_island   # contact sheets + 32/48/64 color comparisons (no approval)
+node tools/asset-pipeline.mjs extract lobby_island [item...]  # crops -> assets/incoming/ (waits for approval)
+node tools/asset-pipeline.mjs detect-sheet <png> [map-id]     # find crops from sheet alpha, draft sheet map
 node tools/asset-pipeline.mjs self-test  # end-to-end test in a temp folder (never touches artwork)
 ```
 
-Expected self-test: `PASS: 50 asset pipeline self-test checks passed`. Files in
-`assets/incoming/` are never processed until the user approves them.
+Expected self-test: `PASS: 102 asset pipeline self-test checks passed`. Files in
+`assets/incoming/` are never processed until the user approves them. `preview` and `detect-sheet`
+never change the sheet, manifest or approved files; `extract` writes only to `assets/incoming/`.
 
 If you add a new script under `src/`, add it to the manifest or this check fails.
 
