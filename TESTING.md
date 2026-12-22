@@ -8,6 +8,7 @@ Do not repeat expensive multiplayer tests for unrelated changes.
 | Tier | Command | Time | Needs Studio | Use when |
 |---|---|---|---|---|
 | 1. Quick static check | `node tools/quick-check.mjs` | seconds | no | any change; run before every commit |
+| 1b. Asset pipeline self-test | `node tools/asset-pipeline.mjs self-test` | seconds | no | artwork pipeline changes (temp folder only) |
 | 2. Deploy check | `node tools/deploy.mjs [filter]` | ~10-20 s | yes, Edit mode | after editing any `src/` file |
 | 3. Automated regression | `bash tools/run-regression.sh` | 3-5 min | yes | round flow, roles, combat, win rules, joins/leaves changed |
 | 4. Visual overlay test | `bash tools/run-regression.sh --all` (+ watcher) | 2-4 min extra | yes | HUD, overlay, banner, camera changes |
@@ -22,13 +23,33 @@ Automated results go to `tools/mp-out.txt` and `tools/overlay-out.txt` (git-igno
 node tools/quick-check.mjs
 ```
 
-Checks (expected: `PASS: 51 quick checks passed`):
+Checks (expected: `PASS: 58 quick checks passed`):
 
 - every file in the `tools/deploy.mjs` manifest exists,
 - every `src/**/*.luau` file is in the manifest,
 - every test mode named in `tools/*.luau` exists in `RunTest.server.luau` `KNOWN_MODES`,
+- asset pipeline: `assets/manifest.json` is valid, processed files listed in it exist,
+  `PixelWorldAssets.luau` is generated, and `tools/assets/rules.mjs` `PROP_RECTS` matches
+  `PixelWorldArt.PROP_RECTS`,
 - no obvious secret keys in tracked files,
 - prints whether the git tree is clean.
+
+## 1b. Asset pipeline (no Studio)
+
+Full workflow and naming rules: `assets/README.md`. Common commands:
+
+```
+node tools/asset-pipeline.mjs scan       # detect new images in assets/incoming/ and validate
+node tools/asset-pipeline.mjs approve <file...>   # your explicit approval: move to assets/approved/
+node tools/asset-pipeline.mjs process    # approved -> processed/, manifest, props atlas, Luau map
+node tools/asset-pipeline.mjs link <id> rbxassetid://<ID>   # record an uploaded Roblox image
+node tools/asset-pipeline.mjs validate   # checks + prop layout drift check
+node tools/asset-pipeline.mjs status     # incoming, approved, processed, linked assets
+node tools/asset-pipeline.mjs self-test  # end-to-end test in a temp folder (never touches artwork)
+```
+
+Expected self-test: `PASS: 50 asset pipeline self-test checks passed`. Files in
+`assets/incoming/` are never processed until the user approves them.
 
 If you add a new script under `src/`, add it to the manifest or this check fails.
 
@@ -38,7 +59,7 @@ Prerequisite: Roblox Studio is open on `PixelMystery.rbxl` (Edit mode) and a per
 `StudioMCP.exe` proxy is listening on `127.0.0.1:13469` (see "Studio MCP reliability notes").
 
 ```
-node tools/deploy.mjs                 # all 21 scripts
+node tools/deploy.mjs                 # all 22 scripts
 node tools/deploy.mjs WeaponService   # one script (substring of local or Studio path)
 ```
 

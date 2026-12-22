@@ -6,24 +6,52 @@
 -- characters sit on one pixel grid.
 --
 -- External artwork (Google Flow / Nano Banana) can replace the placeholders without
--- changing the rendering code. Upload the prepared images to Roblox and set the ids:
---   PixelWorldArt.ExternalFloorTiles = { Plaza = "rbxassetid://...", Lobby = "rbxassetid://..." }
---       -> seamless floor tile image (16x16 art px is the expected tile size)
---   PixelWorldArt.ExternalWallTiles = { Plaza = "rbxassetid://...", Lobby = "rbxassetid://..." }
---       -> seamless wall brick/plaster tile image (16x16 art px expected)
---   PixelWorldArt.ExternalPropsAtlas = "rbxassetid://..."
+-- changing the rendering code. Approved images go through the free asset pipeline
+-- (node tools/asset-pipeline.mjs; see assets/README.md) and the generated mapping
+-- module PixelWorldAssets.luau holds the Roblox image ids. This module copies that
+-- mapping into the hooks below:
+--   ExternalFloorTiles[kind] = { image = "rbxassetid://...", tilePx = 16 }
+--       -> seamless floor tile image (16x16 art px)
+--   ExternalWallTiles[kind] = { image = "rbxassetid://...", tilePx = 16 }
+--       -> seamless wall brick/plaster tile image (16x16 art px)
+--   ExternalPropsAtlas = "rbxassetid://..."
 --       -> sprite sheet with the exact rect layout in PixelWorldArt.PROP_RECTS
+--   ExternalPropsAtlasScale = 4 (uploaded atlas is 4x nearest-neighbor; rects are 1x art px)
+-- A missing/nil image falls back to the code-generated placeholder art below, so the
+-- game never depends on artwork being uploaded.
 --
 -- Tile/sprite export notes: keep hard pixels (no anti-aliasing or blur). Export at
 -- 4x or 8x with nearest-neighbor, or at 1x; the renderer uses Pixelated resampling.
 local PixelWorldArt = {}
+local PixelWorldAssets = require(script.Parent.PixelWorldAssets)
 
 PixelWorldArt.PIXEL_STUDS = 0.16
 
--- External art hooks. nil = use the code-generated placeholder art below.
+-- External art hooks. Empty/nil = use the code-generated placeholder art below.
 PixelWorldArt.ExternalFloorTiles = {}
 PixelWorldArt.ExternalWallTiles = {}
 PixelWorldArt.ExternalPropsAtlas = nil
+PixelWorldArt.ExternalPropsAtlasScale = 1
+
+local function loadExternalAssets()
+	for kind, entry in pairs(PixelWorldAssets.FloorTiles or {}) do
+		if entry.image and entry.image ~= "" then
+			PixelWorldArt.ExternalFloorTiles[kind] = { image = entry.image, tilePx = entry.tilePx or 16 }
+		end
+	end
+	for kind, entry in pairs(PixelWorldAssets.WallTiles or {}) do
+		if entry.image and entry.image ~= "" then
+			PixelWorldArt.ExternalWallTiles[kind] = { image = entry.image, tilePx = entry.tilePx or 16 }
+		end
+	end
+	local atlas = PixelWorldAssets.PropsAtlas
+	if atlas and atlas.image and atlas.image ~= "" then
+		PixelWorldArt.ExternalPropsAtlas = atlas.image
+		PixelWorldArt.ExternalPropsAtlasScale = atlas.scale or 1
+	end
+end
+
+loadExternalAssets()
 
 -- Prop sprite sheet layout (pixels). Keep this layout if you supply an external sheet.
 PixelWorldArt.PROP_RECTS = {
@@ -36,6 +64,8 @@ PixelWorldArt.PROP_RECTS = {
 }
 PixelWorldArt.PROPS_ATLAS_W = 160
 PixelWorldArt.PROPS_ATLAS_H = 56
+
+-- Keep PROP_RECTS in sync with tools/assets/rules.mjs (quick check enforces it).
 
 -- Shared palette (r, g, b) for the prop sprites and character-like outline.
 local PALETTE = {

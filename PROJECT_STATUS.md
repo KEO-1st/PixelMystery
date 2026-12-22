@@ -1,8 +1,19 @@
 # PixelMystery - Project Status
 
-Last updated: 2026-12-22 (verification session)
+Last updated: 2026-12-22 (artwork asset pipeline session)
 
 ## Current state
+
+- **ARTWORK ASSET PIPELINE READY (2026-12-22)**: free, approval-gated pipeline under `assets/`
+  (`incoming/` -> user approves -> `approved/` -> `processed/`), CLI `tools/asset-pipeline.mjs`,
+  generated Roblox upload copies, manifest and central Luau map `src/client/PixelWorldAssets.luau`.
+  Plaza/Lobby rendering now reads linked IDs from that map and keeps the code-generated
+  placeholder for any asset without an ID. Self-test 50 checks passed in a temp folder; quick check
+  58 checks passed. Studio: deployed (3 PixelWorld scripts OK, `ALL_OK=true`); solo `PM_PixelChar`
+  Play showed the placeholder world still rendering (`floors=2 walls=12 props=21`, 21 prop
+  billboards, 60 wall surfaces, 2 floor surfaces) and `scriptErrors=0`. No real artwork was
+  generated or integrated; Studio render with linked external images was NOT run (no artwork
+  uploaded yet). Submission guide: `assets/README.md`.
 
 - **VERIFIED IN STUDIO (2026-12-22)**: pixel characters ON for all players in normal play, first
   pixel-art world pass (plaza + lobby, placeholder code-generated art), custom hotbar with the
@@ -18,7 +29,9 @@ Last updated: 2026-12-22 (verification session)
   plaza + lobby, 0 script errors); `PM_Prototype` 258 checks passed (3 runs) with other players'
   pixel sprites seen on a client. Earlier passes: `PM_Overlay` PASS, live roulette/preparation/Q PASS.
   See DEVLOG.md.
-- **Art**: placeholder (code-generated pixel tiles/props and one character). **Sounds**: none.
+- **Art**: placeholder (code-generated pixel tiles/props and one character). No approved artwork
+  integrated yet; the pipeline is ready for the first floor, architecture and prop images.
+  **Sounds**: none.
   **New animations**: only the 4-frame walk cycle; no attack/death animations yet.
 
 ## Completed and verified features
@@ -95,6 +108,32 @@ Client:
 - [x] Skins as palette-only overrides (`Default`, `Moonlight`); same frames and hand anchors
       (verified: identical rects, only palette bytes differ).
 
+Artwork asset pipeline (2026-12-22, tested in a temp folder only):
+
+- [x] Folder structure: `assets/incoming/`, `assets/approved/`, `assets/processed/{tiles,props,characters,weapons,ui,roblox}/`.
+- [x] `node tools/asset-pipeline.mjs scan` detects new images in incoming/approved, validates names,
+      zones, prop names, dimensions, aspect, transparency and palette size; approved-only flow.
+- [x] `approve <file...>` is the explicit user approval step (moves images + sidecars to approved/).
+      Incoming files are never processed or integrated automatically (verified in self-test).
+- [x] `process` converts approved images to genuine 1x pixel-art resolution with nearest-neighbor
+      sampling (exact block sampling for integer-multiple exports; crop + nearest-fit otherwise),
+      hardens alpha, preserves transparency, crops props from a grid sheet, builds the 160x56
+      props atlas only when all six props exist, writes 4x nearest-neighbor Roblox upload copies
+      and `processed/roblox/IMPORT.md`.
+- [x] `assets/manifest.json` describes each asset (source hash, sizes, method, outputs, Roblox ID,
+      status). Changing a source resets its link so the new image must be uploaded and linked.
+- [x] `link <id> rbxassetid://<ID>` / `unlink <id>` regenerate the central mapping
+      `src/client/PixelWorldAssets.luau`; `PixelWorldArt.luau` copies it into the existing
+      `ExternalFloorTiles`/`ExternalWallTiles`/`ExternalPropsAtlas` hooks. Missing IDs keep the
+      placeholder. `PixelWorldController.luau` applies the 4x atlas scale to `ImageRectOffset/Size`.
+- [x] Self-test (`node tools/asset-pipeline.mjs self-test`, temp folder only): 50 checks passed
+      (incoming not auto-processed, nearest scaling, hard alpha, transparency, sheet crop, atlas
+      placement, manifest, IMPORT.md, Luau map before/after link/unlink, changed-source reset).
+- [x] Studio check of the placeholder fallback with the new map module (deployed, solo
+      `PM_PixelChar`: Plaza/Lobby placeholder world rendered, 0 script errors).
+- [ ] NOT tested in Studio: rendering with real linked external images; needs approved artwork
+      uploaded to Roblox first.
+
 Testing and tooling:
 
 - [x] Automated 3-client test `PM_Prototype`: **258 checks passed** (`tools/mp-out.txt` from the last run).
@@ -134,7 +173,8 @@ Testing and tooling:
       the placeholder Tools later, but those sprites do not exist yet.
 - [ ] Final pixel-art characters, tiles, map art and the Alabaster Dawn-style visual pass. Only one
       code-generated prototype character exists; the Gun sprite on a remote player, attack/death
-      animations and rooms other than plaza + lobby are not done.
+      animations and rooms other than plaza + lobby are not done. The asset pipeline is ready, but
+      no real artwork has been submitted, approved or integrated yet.
 - [ ] Sounds and new animations.
 - [ ] Cosmetics, shop, crates, monetization (intentionally deferred).
 - [ ] Joining cross-server, or a lobby for more than 3 players tested at scale.
@@ -166,9 +206,11 @@ Testing and tooling:
 
 ## Prioritized next tasks (suggested)
 
-1. **Get real artwork** from Google Flow / Nano Banana (seamless 16x16 floor/wall tiles, 4x/8x export,
-   prop sheet in the `PROP_RECTS` layout), upload to Roblox and fill the `External*` hooks in
-   `PixelWorldArt.luau`. Then extend the zone table to the other rooms.
+1. **Submit and integrate the first real artwork** (user generates/approves in Google Flow): drop
+   `floor_plaza.png`, `floor_lobby.png`, `wall_plaza.png`, `wall_lobby.png` and the six
+   `prop_<name>.png` sprites into `assets/incoming/<category>/`, then follow `assets/README.md`
+   (`scan` -> `approve` -> `process` -> upload 4x copies -> `link` -> deploy). Then verify in Studio
+   (`pixel-world-read.luau`, screenshots) and extend the zone table to the other rooms.
 2. **Character art + animations**: final original character frames, attack/death animations, Gun anchor
    check for every facing; optional targeted check of a remote player's equipped weapon sprite and
    an isolated wall-occlusion capture.

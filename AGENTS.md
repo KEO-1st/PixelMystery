@@ -76,8 +76,16 @@ Read this file first. Then follow the start-of-task checklist.
   on the existing map parts (SurfaceGui + Pixelated ImageLabel / EditableImage for floors and
   walls, BillboardGui sprites for props). Map parts stay as gameplay/collision proxies. External
   artwork (Google Flow / Nano Banana) plugs in through the `ExternalFloorTiles`, `ExternalWallTiles`
-  and `ExternalPropsAtlas` hooks in `PixelWorldArt.luau`. Only the plaza and lobby zones are styled
-  so far; other rooms still use placeholder blocks.
+  and `ExternalPropsAtlas` hooks in `PixelWorldArt.luau`. Image IDs live in the GENERATED
+  `PixelWorldAssets.luau` (do not edit by hand; regenerate with the pipeline). Only the plaza and
+  lobby zones are styled so far; other rooms still use placeholder blocks.
+- Artwork pipeline (free, Node built-ins only): `tools/asset-pipeline.mjs` and `tools/assets/`.
+  `assets/incoming/` -> (user approves; `approve` command or manual move) -> `assets/approved/` ->
+  `process` -> `assets/processed/` + `assets/manifest.json` + `src/client/PixelWorldAssets.luau`.
+  NEVER process, link or integrate artwork from `assets/incoming/` automatically; the user approves
+  every asset first. `pixelSize`/prop layout rules live in `tools/assets/rules.mjs` and must match
+  `PixelWorldArt.PROP_RECTS` (quick check enforces it). Keep the placeholder fallback working:
+  nil image ID = code-generated placeholder. Full workflow: `assets/README.md`.
 - Custom hotbar: `HotbarController.luau` disables the default Backpack CoreGui and draws the custom
   slot bar (slot 1 = weapon). Number keys 1-9 are blocked on the server with
   `Tool.ManualActivationOnly = true` in `WeaponService`. Q stays the only equip/unequip control;

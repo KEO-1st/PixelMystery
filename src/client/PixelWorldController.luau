@@ -152,8 +152,10 @@ local function applyFloor(part, kind, withMedallion)
 	local wPx = pixelsFor(sx)
 	local hPx = pixelsFor(sz)
 	local external = PixelWorldArt.ExternalFloorTiles[kind]
+	local externalId = external and external.image or nil
+	local externalTilePx = external and external.tilePx or nil
 	local content = nil
-	if not external then
+	if not externalId then
 		local key = string.format("%s:%dx%d:%s", kind, wPx, hPx, tostring(withMedallion))
 		content = getCachedContent(floorCache, key, function()
 			return PixelWorldArt.buildFloorTexture(kind, wPx, hPx, withMedallion)
@@ -163,7 +165,7 @@ local function applyFloor(part, kind, withMedallion)
 		end
 	end
 	local _, image = makeSurfaceGui(part, Enum.NormalId.Top, wPx, hPx, 0.02)
-	if not applyTileImage(image, external, sx, sz, content, 16) then
+	if not applyTileImage(image, externalId, sx, sz, content, externalTilePx or 16) then
 		return false
 	end
 	return true
@@ -174,8 +176,10 @@ end
 local function applyWallFace(part, face, widthStuds, heightPx, kind, withBanner)
 	local wPx = pixelsFor(widthStuds)
 	local external = PixelWorldArt.ExternalWallTiles[kind]
+	local externalId = external and external.image or nil
+	local externalTilePx = external and external.tilePx or nil
 	local content = nil
-	if not external then
+	if not externalId then
 		local key = string.format("%s:%dx%d:%s", kind, wPx, heightPx, tostring(withBanner))
 		content = getCachedContent(wallCache, key, function()
 			return PixelWorldArt.buildWallTexture(kind, wPx, heightPx, withBanner)
@@ -185,7 +189,7 @@ local function applyWallFace(part, face, widthStuds, heightPx, kind, withBanner)
 		end
 	end
 	local _, image = makeSurfaceGui(part, face, wPx, heightPx, 0.02)
-	if not applyTileImage(image, external, widthStuds, part.Size.Y, content, 16) then
+	if not applyTileImage(image, externalId, widthStuds, part.Size.Y, content, externalTilePx or 16) then
 		return false
 	end
 	return true
@@ -290,8 +294,10 @@ local function addPropBillboard(x, z, spriteName)
 		end
 		image.ImageContent = content
 	end
-	image.ImageRectOffset = info.offset
-	image.ImageRectSize = info.size
+	-- External atlases are uploaded at 4x (nearest-neighbor); PROP_RECTS stays in 1x art pixels.
+	local atlasScale = PixelWorldArt.ExternalPropsAtlasScale or 1
+	image.ImageRectOffset = Vector2.new(info.offset.X * atlasScale, info.offset.Y * atlasScale)
+	image.ImageRectSize = Vector2.new(info.size.X * atlasScale, info.size.Y * atlasScale)
 	image.Parent = gui
 	return true
 end

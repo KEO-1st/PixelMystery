@@ -95,11 +95,15 @@ src/
     PixelCharacterController.luau  2.5D pixel-art character layer (all players, on in normal play)
     HotbarController.luau  custom hotbar; disables the default Backpack UI
     PixelWorldArt.luau     placeholder pixel tiles/prop sprites + external art hooks
+    PixelWorldAssets.luau  GENERATED central asset map (zone/prop -> Roblox image id)
     PixelWorldController.luau  2.5D pixel-art world layer (plaza + lobby first pass)
   tests/
     RunTest.server.luau    test-only harness; does nothing in normal play
 tools/                     MCP helpers, deploy script, test runners, live test helpers,
                            captures (see TESTING.md)
+  assets/                  artwork pipeline (incoming -> approved -> processed; see assets/README.md)
+  asset-pipeline.mjs       artwork pipeline CLI; tools/assets/ holds PNG codec, pixel ops, rules
+assets/                    incoming/, approved/, processed/ artwork + manifest.json
 PixelMystery.rbxl          saved Roblox Studio place (backup / play copy)
 ```
 
@@ -117,7 +121,7 @@ StarterPlayer.StarterPlayerScripts
   PM_Client            (Folder)  ClientMain (LocalScript), CameraController,
                                  HudController, RoleRoulette, InputController, EffectsController,
                                  PixelArtData, PixelCharacterController, HotbarController,
-                                 PixelWorldArt, PixelWorldController
+                                 PixelWorldAssets, PixelWorldArt, PixelWorldController
 Workspace
   PM_Map               (Folder)  placeholder arena + lobby (built by tools/build-map.luau)
 ```
@@ -191,9 +195,11 @@ pixel art on them:
   pedestal are hidden locally and replaced by sprites; their collision stays.
 - **Pixel scale:** one world art pixel = 0.16 studs, the same as characters.
 - **Placeholder art:** `PixelWorldArt.luau` generates the current tiles/sprites in code. This is a
-  rendering proof, **not final art**. External artwork (Google Flow / Nano Banana) plugs in through
-  `ExternalFloorTiles`, `ExternalWallTiles` and `ExternalPropsAtlas` in `PixelWorldArt.luau`
-  (see the comment at the top of that file for the required tile/sheet layout).
+  rendering proof, **not final art**. Approved external artwork (Google Flow / Nano Banana) plugs in
+  through `ExternalFloorTiles`, `ExternalWallTiles` and `ExternalPropsAtlas` in `PixelWorldArt.luau`.
+  The Roblox image IDs live in the generated `PixelWorldAssets.luau`; the free asset pipeline fills
+  it (`node tools/asset-pipeline.mjs link <id> rbxassetid://...`). Any asset without a linked ID
+  keeps the placeholder. See `assets/README.md` for naming rules and the upload workflow.
 - Only the central plaza and the lobby are styled. The other rooms still show placeholder blocks.
 
 ## Custom hotbar
@@ -204,10 +210,27 @@ pixel art on them:
 - A minimal 3-slot custom hotbar is drawn at the bottom (slot 1 = weapon, shows READY/HIDDEN and
   Gun ammo). `HotbarController.setSlot(index, data)` is the foundation for the future inventory UI.
 
+## Artwork pipeline (free, approval-gated)
+
+Approved artwork flows through `assets/`: `incoming/` -> (you approve) `approved/` -> `processed/`.
+
+- `node tools/asset-pipeline.mjs scan` detects and validates new images in `assets/incoming/`.
+- `node tools/asset-pipeline.mjs approve <file...>` moves chosen files to `assets/approved/`.
+- `node tools/asset-pipeline.mjs process` converts approved images to 1x pixel-art resolution
+  (nearest-neighbor), hardens alpha, crops sprites and builds the 40x36-layout props atlas,
+  writes the 4x upload copies in `assets/processed/roblox/`, `assets/manifest.json` and the
+  central Luau map `src/client/PixelWorldAssets.luau`.
+- `node tools/asset-pipeline.mjs link <id> rbxassetid://<ID>` records an uploaded image ID.
+- `node tools/asset-pipeline.mjs validate` / `status` / `self-test` for checks and the temp test.
+
+The pipeline never approves or integrates artwork by itself. First targets: floor tiles,
+architecture tiles and environmental props for Plaza and Lobby. Full instructions, naming rules
+and metadata: `assets/README.md`. Rules and prop layout: `tools/assets/rules.mjs`.
+
 ## Dependencies
 
 - **Roblox Studio** (with the Studio MCP server enabled for the tool scripts) to run and test.
-- **Node.js 18+** (no npm packages needed; tools use only built-in modules).
+- **Node.js 18+** (no npm packages needed; tools and the asset pipeline use only built-in modules).
 - **Git**; **GitHub CLI (`gh`)** is optional, only helpful for repo setup.
 - **bash** (Git Bash on Windows) for the `.sh` helpers.
 

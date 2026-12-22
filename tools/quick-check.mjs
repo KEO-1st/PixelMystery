@@ -8,6 +8,7 @@
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { execSync } from "node:child_process";
 import { join, relative } from "node:path";
+import { PROP_RECTS } from "./assets/rules.mjs";
 
 const root = process.cwd();
 let passed = 0;
@@ -74,6 +75,42 @@ if (tracked.length > 0) {
     }
   }
   check(true, "secret scan found no keys in " + tracked.length + " tracked text files");
+}
+
+// ---- 4b: asset pipeline checks ----
+try {
+  const manifestPath = join(root, "assets/manifest.json");
+  check(existsSync(manifestPath), "asset manifest exists");
+  if (existsSync(manifestPath)) {
+    let manifest = null;
+    try {
+      manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+    } catch {
+      manifest = null;
+    }
+    check(!!manifest && typeof manifest.assets === "object", "asset manifest is valid JSON");
+    if (manifest && manifest.assets) {
+      const missing = [];
+      for (const entry of Object.values(manifest.assets)) {
+        if (!entry.processed) continue;
+        for (const key of ["native", "roblox"]) {
+          if (!existsSync(join(root, "assets", entry.processed[key]))) missing.push(entry.id + ":" + key);
+        }
+      }
+      check(missing.length === 0, "processed asset files listed in the manifest exist" + (missing.length ? " (missing: " + missing.join(", ") + ")" : ""));
+    }
+  }
+  const mapPath = join(root, "src/client/PixelWorldAssets.luau");
+  check(existsSync(mapPath) && readFileSync(mapPath, "utf8").includes("GENERATED FILE"), "central asset map PixelWorldAssets.luau is generated and present");
+  const artSource = readFileSync(join(root, "src/client/PixelWorldArt.luau"), "utf8");
+  const drift = [];
+  for (const [name, rect] of Object.entries(PROP_RECTS)) {
+    const m = artSource.match(new RegExp(`${name}\\s*=\\s*\\{\\s*offset\\s*=\\s*Vector2\\.new\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\),\\s*size\\s*=\\s*Vector2\\.new\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\)`));
+    if (!m || +m[1] !== rect.offset[0] || +m[2] !== rect.offset[1] || +m[3] !== rect.size[0] || +m[4] !== rect.size[1]) drift.push(name);
+  }
+  check(drift.length === 0, "asset rules PROP_RECTS match PixelWorldArt.PROP_RECTS" + (drift.length ? " (mismatch: " + drift.join(", ") + ")" : ""));
+} catch (err) {
+  check(false, "asset pipeline checks ran: " + err.message);
 }
 
 // ---- 5: git state (information only) ----

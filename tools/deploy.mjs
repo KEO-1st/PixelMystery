@@ -23,6 +23,7 @@ const MANIFEST = [
   { local: "src/client/PixelArtData.luau", path: "game.StarterPlayer.StarterPlayerScripts.PM_Client.PixelArtData", className: "ModuleScript" },
   { local: "src/client/PixelCharacterController.luau", path: "game.StarterPlayer.StarterPlayerScripts.PM_Client.PixelCharacterController", className: "ModuleScript" },
   { local: "src/client/HotbarController.luau", path: "game.StarterPlayer.StarterPlayerScripts.PM_Client.HotbarController", className: "ModuleScript" },
+  { local: "src/client/PixelWorldAssets.luau", path: "game.StarterPlayer.StarterPlayerScripts.PM_Client.PixelWorldAssets", className: "ModuleScript" },
   { local: "src/client/PixelWorldArt.luau", path: "game.StarterPlayer.StarterPlayerScripts.PM_Client.PixelWorldArt", className: "ModuleScript" },
   { local: "src/client/PixelWorldController.luau", path: "game.StarterPlayer.StarterPlayerScripts.PM_Client.PixelWorldController", className: "ModuleScript" },
   { local: "src/tests/RunTest.server.luau", path: "game.ServerScriptService.PM_Tests.RunTest", className: "Script" },
