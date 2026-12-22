@@ -250,12 +250,17 @@ Sheet map commands (none of them approves, processes or uploads anything by itse
 | `detect-sheet <png> [map-id]` | Finds separate objects from the alpha channel of a sheet (dilation + connected areas) and prints the crops. With `map-id` it writes a draft map to `assets/sheetmaps/<map-id>.json` that you then rename and size. |
 
 The current lobby map is `assets/sheetmaps/lobby_island.json` (64 items cut from the environment
-sheet). All 64 crops were extracted to `incoming/`, approved by the user and processed
-(2026-12-22) into `processed/{foliage,ground,terrain,structures}/` with 4x upload copies in
-`processed/roblox/IMPORT.md`; they are **not uploaded or linked yet** (upload waits for the
-user's approval). Approved sources remain in `assets/approved/` so any asset can be replaced and
-reprocessed. Missing artwork that is not on the sheet is listed with prompts in
-`assets/MISSING_ASSETS.md`.
+sheet). All 64 crops were extracted to `incoming/`, approved by the user, processed (2026-12-22)
+into `processed/{foliage,ground,terrain,structures}/` with 4x upload copies in
+`processed/roblox/IMPORT.md`, **uploaded to Roblox (64/64, 0 failures) and linked** — every
+`PixelWorldAssets.Sprites` entry now has a real image ID, deployed to Studio and visually
+sampled in a Play client. Approved sources remain in `assets/approved/` so any asset can be
+replaced and reprocessed (changing a source resets its link; re-upload and re-link).
+Upload route used: Studio Assistant `upload_image` accepts only http(s) URLs, so serve
+`assets/processed/roblox/` from a local http server (e.g. a tiny Node static server on
+127.0.0.1), upload `http://127.0.0.1:<port>/<id>@4x.png` URLs in batches, then `link` each
+returned ID. The game does not render island sprites in the world yet (Phase 4/5).
+Missing artwork that is not on the sheet is listed with prompts in `assets/MISSING_ASSETS.md`.
 
 ### Quality investigation tooling (approved and integrated)
 

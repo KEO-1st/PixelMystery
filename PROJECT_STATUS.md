@@ -4,6 +4,20 @@ Last updated: 2026-12-22 (island artwork quality integration approved)
 
 ## Current state
 
+- **ISLAND ARTWORK UPLOADED + LINKED + DEPLOYED (2026-12-22)**: all 64 processed 4x copies were
+  uploaded to Roblox (Studio Assistant `upload_image` via a local http server over
+  `assets/processed/roblox/`; **64/64 succeeded, 0 failures**, IDs recorded in
+  `assets/manifest.json`). Every asset is linked (`link`), so the generated
+  `PixelWorldAssets.Sprites` map carries real `rbxassetid://` images for all 64 entries, and the
+  mapping was deployed to Studio (`ALL_OK=true`, `PixelWorldAssets`). `validate` OK, quick-check
+  68 pass. Targeted visual verification in a solo Play client: the deployed module read back
+  64/64 expected IDs with 0 mismatches, and 16 sampled assets (heroes, tiles, terrain, small
+  foliage/structures) rendered correctly as in-game `ImageLabel`s (screenshots
+  `tools/captures/upload-check.jpg`, `upload-check2.jpg`). Note: `ContentProvider:PreloadAsync`
+  reported `Failure` for all 64 in that same session even though the images visibly render —
+  visual rendering is the evidence for our ImageLabel use. The game does not render island
+  sprites in the world yet (that is Phase 4/5, not started); no map/gameplay change and the
+  place file was not saved or published.
 - **ISLAND ARTWORK APPROVED + PROCESSED (2026-12-22)**: the user approved all 64 extracted
   lobby assets (including imperfect ones). All 64 were moved to `assets/approved/` and processed
   with the approved settings (targets as in the sheet map: 1.5x general, 2x for 18 heroes;
@@ -246,8 +260,8 @@ Testing and tooling:
 - [ ] Final pixel-art characters, tiles, map art and the Alabaster Dawn-style visual pass. Only one
       code-generated prototype character exists; the Gun sprite on a remote player, attack/death
       animations and rooms other than plaza + lobby are not done. The 64 lobby island assets are
-      approved and processed (see Current state) but not yet uploaded, linked or rendered in the
-      game; Plaza/Lobby tiles and props still use placeholders.
+      approved, processed, uploaded and linked (see Current state) but are not rendered in the
+      world by game code yet (Phase 4/5); Plaza/Lobby tiles and props still use placeholders.
 - [ ] Sounds and new animations.
 - [ ] Cosmetics, shop, crates, monetization (intentionally deferred).
 - [ ] Joining cross-server, or a lobby for more than 3 players tested at scale.

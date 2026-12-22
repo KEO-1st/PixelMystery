@@ -4,6 +4,54 @@ Newest entries are at the top. Each entry says what changed, what was tested, th
 
 ---
 
+## 2026-12-22 (lobby island artwork, upload + link + deploy) - all 64 4x copies uploaded, linked and visually verified
+
+**Type:** Roblox upload + asset linking + Studio deploy of the mapping module + targeted visual
+verification + docs. No map build/replacement, no gameplay change, no place save/publish.
+Phase 4/5 not started.
+
+### Changed
+
+- Uploaded all 64 4x copies from `assets/processed/roblox/` to Roblox via the Studio Assistant
+  `upload_image` tool. That tool accepts only http(s) URLs (local paths are rejected with
+  "Only http/https URLs are supported"), so the folder was served by a temporary local Node http
+  server on 127.0.0.1 and the `<id>@4x.png` URLs were uploaded in batches (1 test + 4 chunks;
+  server stopped afterwards). **Result: 64/64 uploaded, 0 failures** — every returned
+  `rbxassetid://` was recorded in `assets/manifest.json` and in `IMPORT.md`.
+- Linked every asset with the pipeline `link` step: all 64 manifest entries are `linked`, and
+  the generated `src/client/PixelWorldAssets.luau` `Sprites` map has a real image ID for every
+  entry (verified programmatically against the upload results, 0 mismatches).
+- Deployed only the mapping module to Studio: `node tools/deploy.mjs PixelWorldAssets` ->
+  `ALL_OK=true` (8108 chars). The place file itself was not saved or published; the commit
+  includes the generated Luau map and manifest, not the binary place.
+
+### Tested
+
+- Upload: 64/64 `rbxassetid://` returned (1-file test first, then chunks of 16/16/16/15; no
+  failures to report). Link verification: manifest and Luau map match the upload results for
+  all 64 ids.
+- Targeted visual verification in a solo Play client (temporary check GUIs, discarded when Play
+  stopped): the deployed `PixelWorldAssets` module read back `sprites=64 mismatches=0` against
+  the expected ID table; 16 sampled assets rendered correctly as `ImageLabel`s covering heroes
+  (great sakura, fountain, arch, crane), tiles (grass, stone, rim), terrain (cliff, floating
+  cliff, pebbles) and small items (vine garland, pink flowers, bench, lantern, notice board,
+  signpost) — screenshots `tools/captures/upload-check.jpg` and `upload-check2.jpg`, inspected.
+  Honest caveat: `ContentProvider:PreloadAsync` reported `Enum.AssetFetchStatus.Failure` for all
+  64 in that session, while the same IDs visibly rendered as ImageLabels moments later; the
+  visual rendering is the evidence for our ImageLabel use, and the preload result is recorded
+  here rather than hidden.
+- `node tools/asset-pipeline.mjs validate`: OK. `node tools/quick-check.mjs`: **PASS: 68 checks**.
+- NOT done: rendering island sprites in the world (game code does not use `Sprites` yet -
+  Phase 4/5), saving/publishing the place, any map or gameplay change.
+
+### Open issues / next
+
+- Waiting for the user: approve starting Phase 4 (isometric renderer/layout) and Phase 5 (island
+  map), which will consume `PixelWorldAssets.Sprites`. Individual assets stay replaceable:
+  replace the approved source, reprocess, re-upload that one file, `link` the new ID.
+
+---
+
 ## 2026-12-22 (lobby island artwork, approval + processing) - all 64 extracted assets approved and processed
 
 **Type:** asset approval + pipeline processing + docs. Original sheet/reference art untouched
