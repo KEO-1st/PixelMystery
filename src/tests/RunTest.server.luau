@@ -14,6 +14,7 @@ local KNOWN_MODES = {
 	PM_LiveGun = true,
 	PM_LiveJoin = true,
 	PM_Overlay = true,
+	PM_PixelChar = true,
 }
 if type(testMode) ~= "string" or not KNOWN_MODES[testMode] then
 	return
@@ -29,6 +30,20 @@ if testMode == "PM_Visual" then
 	Config.RoundTime = 120
 	Config.PostRoundTime = 30
 	print("[PM_TEST] PM_Visual solo test mode active")
+	return
+end
+
+if testMode == "PM_PixelChar" then
+	-- Solo pixel-art character prototype: the client presentation layer turns on
+	-- through a replicated attribute. Gameplay is unchanged.
+	Config.MinPlayers = 1
+	Config.IntermissionTime = 3
+	Config.RoleRevealTime = 1
+	Config.PreparationTime = 3
+	Config.RoundTime = 300
+	Config.PostRoundTime = 30
+	ReplicatedStorage:SetAttribute("PM_PixelCharacterPrototype", true)
+	print("[PM_TEST] PM_PixelChar pixel character prototype mode active")
 	return
 end
 

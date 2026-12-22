@@ -4,6 +4,96 @@ Newest entries are at the top. Each entry says what changed, what was tested, th
 
 ---
 
+## 2026-12-22 - 2.5D pixel-art character system: architecture and first prototype (one character)
+
+**Type:** technical prototype (client presentation only). Server/gameplay unchanged; prototype OFF
+in normal play.
+
+### Investigated first
+
+- Camera (`CameraController`): scriptable top-down camera, fixed offset `(0, 34, 18)` from the root,
+  so screen right is camera `RightVector` (+X) and screen up is camera `LookVector` projected on the
+  ground (-Z). No camera change was needed for sprites.
+- Movement/character (`CharacterService`): default Roblox character via `LoadCharacter`,
+  `WalkSpeed 18`, no jump; `Humanoid.MoveDirection` is reliable for facing/animation, including when
+  blocked by a wall.
+- Input/tools (`InputController`, `WeaponService`, `CombatService`): Q/attack/Tools live on the real
+  character and root; nothing depends on how the character looks.
+
+### Decisions (architecture)
+
+- **Keep the real character as an invisible gameplay proxy.** Movement, collision, health, hit
+  detection, camera and Tools stay on the Roblox character. The visual layer is client-only and can
+  be removed/turned off without changing rules.
+- **Render 2D pixel art with a BillboardGui + `Pixelated` ImageLabel.** The atlas is an
+  `EditableImage` made at runtime (`AssetService:CreateEditableImage` + `WritePixelsBuffer`,
+  `ImageLabel.ImageContent = Content.fromObject(...)`). This keeps art original and $0 (no uploads).
+  The billboard is sized in world studs (40x40 art pixel stage x 0.2 studs) and parented to the root.
+- **Original code-generated art (`PixelArtData.luau`).** One 24x32 chibi character (blue hair, red
+  scarf, cream coat, blue pants) with 4 facings (down/up/left/right; right mirrors left) and 8 tracks
+  in a 96x256 atlas: idle 2 frames, walk 4 frames. Automatic dark pixel outline. Weapon atlas 32x16:
+  Knife 10x14 and Gun 18x12, separate from the character.
+- **Direction/animation:** `Humanoid.MoveDirection` -> camera-relative screen direction; walk while
+  moving (4-frame cycle, 0.12 s per frame), idle otherwise (2 frames, 0.7 s). Idle keeps last facing.
+- **Weapon attachment:** separate `ImageLabel` at per-facing hand anchors (`HAND_ANCHORS - grip`).
+  Visibility follows the replicated character attributes `PM_Weapon` / `PM_WeaponEquipped` (set by
+  the server on the character Model), so Q equip/hide never redraws the character. The default 3D
+  Tools are hidden locally.
+- **Skins:** palette-only overrides in `PixelArtData.Skins` (`Default`, `Moonlight`); all skins share
+  the frames and anchors.
+- **Gated prototype:** turns on only when the server sets
+  `ReplicatedStorage.PM_PixelCharacterPrototype = true` (RunTest mode `PM_PixelChar`). Normal play is
+  unchanged. No server gameplay code changed for this part.
+
+### Changed
+
+- New `src/client/PixelArtData.luau`: pixel art generator, atlases, palette/skins, hand anchors,
+  weapon sprite metadata, tuning values.
+- New `src/client/PixelCharacterController.luau`: billboard, EditableImage setup, hiding default
+  parts/Tools locally, movement/facing/animation state machine, weapon sprite placement from
+  attributes, skin selection from `ReplicatedStorage.PM_PixelCharacterSkin` (default `Default`).
+- `src/client/ClientMain.client.luau`: calls `PixelCharacterController.init()`.
+- `src/tests/RunTest.server.luau`: added test mode `PM_PixelChar` (sets the flag; solo Killer, short
+  reveal/prep, 300 s round). No existing test changed.
+- `tools/deploy.mjs`: manifest now 19 scripts.
+- New tools: `tools/run-play-pixelchar.luau`, `tools/pixel-character-read.luau`.
+- Reference captures: `tools/captures/pixel-char-idle.jpg`, `tools/captures/pixel-char-weapon.jpg`.
+- Docs updated: `README.md`, `AGENTS.md`, `PROJECT_STATUS.md`, `TESTING.md`.
+- `PixelMystery.rbxl`: saved after the prototype verified.
+
+### Tested (live solo Play, Client DataModel via Studio MCP)
+
+- `node tools/quick-check.mjs`: `PASS: 45 quick checks passed`.
+- `node tools/deploy.mjs`: all 19 scripts `OK`, `ALL_OK=true`.
+- `PM_PixelChar` live: `PM_PixelCharacter` billboard size 8x8 with `ImageLabel` content
+  `EditableImage`, `ResampleMode=Pixelated`, 22/22 default character parts hidden; idle frame cycle
+  observed (frame 1/2); holding W/A/S/D moved the character and set `direction` up/left/down/right
+  with `anim=walk` and changing frames (offsets (24,0)/(72,0)/... , row per facing); after release
+  `anim=idle` with the last direction kept.
+- Live Q in Round (weapons start hidden): first Q -> `weaponSprite=Knife`, `weaponLabel.visible=true`,
+  rect (10,14), attributes `PM_Weapon=Knife`, `PM_WeaponEquipped=true`; second Q -> hidden again.
+  Weapon label position followed each facing (down/up 0.575,0.425; right 0.425,0.425; left
+  0.350,0.425). Knife sprite visually checked in the `up` facing screenshot (crop inspected).
+- Client log during `PM_PixelChar`: `rawErrors=2 scriptErrors=0 -> NO_SCRIPT_ERRORS`.
+- Normal mode check (`PM_Visual`, flag off): `PM_PixelCharacter billboard: NOT FOUND` and
+  `scriptErrors=0 -> NO_SCRIPT_ERRORS`; the default game is unaffected.
+- Art data check in Edit DataModel: character atlas 96x256 (4x8 cells), weapon atlas 32x16, 4 dirs x 2
+  anims, 2 idle + 4 walk frames; `Default` vs `Moonlight` atlases have identical rects and 20,574
+  palette bytes different.
+
+### Open issues / next (handoff)
+
+- Only one character and placeholder code-generated art. Final art direction, attack/death/hit
+  animations and the Gun sprite placement in every facing are not done/verified.
+- Multi-client visual verification of the sprite layer (all clients see sprites, depth/occlusion
+  with walls, performance) is not done; only solo live Play was tested.
+- The prototype is intentionally behind `ReplicatedStorage.PM_PixelCharacterPrototype`; normal play
+  still uses the default character until the visual layer is finished and enabled.
+- Recommended next task: extend the prototype (final original character frames, attack/death
+  animations, Gun anchor check, GameTest coverage with 3 clients), then the map/lobby art pass.
+
+---
+
 ## 2026-12-22 - Round sequence: private role roulette, 10 s preparation, hidden weapon start
 
 **Type:** gameplay flow + client presentation. Server-authoritative roles unchanged.

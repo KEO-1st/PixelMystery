@@ -22,7 +22,7 @@ Automated results go to `tools/mp-out.txt` and `tools/overlay-out.txt` (git-igno
 node tools/quick-check.mjs
 ```
 
-Checks (expected: `PASS: 40 quick checks passed`):
+Checks (expected: `PASS: 45 quick checks passed`):
 
 - every file in the `tools/deploy.mjs` manifest exists,
 - every `src/**/*.luau` file is in the manifest,
@@ -37,7 +37,7 @@ If you add a new script under `src/`, add it to the manifest or this check fails
 Prerequisite: Roblox Studio is open on `PixelMystery.rbxl` (Edit mode) and the Studio MCP server is on.
 
 ```
-node tools/deploy.mjs                 # all 17 scripts
+node tools/deploy.mjs                 # all 19 scripts
 node tools/deploy.mjs WeaponService   # one script (substring of local or Studio path)
 ```
 
@@ -194,7 +194,39 @@ item = the player's role, preparation duration about 10 s with `tools=0`, then `
 its hand `RightGrip` weld. Expected: `RightGrip` Weld exists with Part0=RightHand, Part1=Handle, and the
 Knife stays in the hand for the whole round.
 
-### 5e. Log check
+### 5e. Pixel-art character prototype (`PM_PixelChar`)
+
+Solo Play session with the prototype flag on (`ReplicatedStorage.PM_PixelCharacterPrototype = true`,
+1 s reveal, 3 s preparation, 300 s round; the solo player is the Killer, so the Knife is available).
+
+1. Start Play: `node tools/luau.mjs tools/run-play-pixelchar.luau Edit 400` (background; stop it later
+   with `node tools/studio.mjs start_stop_play '{"is_start":false}'`).
+2. Read the sprite: `node tools/luau.mjs tools/pixel-character-read.luau Client 25`.
+   Expected: `gui=PM_PixelCharacter enabled=true size=8x8`, `skin=Default`, `direction=down`,
+   `anim=idle`, `sprite=ImageLabel offset=... size=(24,32) pixelated=Enum.ResamplerMode.Pixelated`,
+   `spriteContent=Content{SourceType=Object, Object=EditableImage}`, `defaultParts=22 hidden=22`.
+3. Take a screenshot: `node tools/capture.mjs pixel-char-idle Client` and inspect it (the sprite is a
+   pixel chibi, the default 3D avatar is not visible).
+4. Movement and facing: hold a key and read while it is held (for example send
+   `user_keyboard_input` with only `keyDown` W, read, then send `keyUp` W). Expected: W ->
+   `direction=up anim=walk`, A -> `left`, S -> `down`, D -> `right`; the `frame` value cycles 1..4
+   and `sprite` offset changes row/column. After release the state returns to `anim=idle` and keeps
+   the last facing.
+5. Weapon sprite: press Q with `user_keyboard_input` (`keyPress` Q, Client). Expected after the
+   first Q (round state): `weaponSprite=Knife`, `weaponLabel=visible=true size=(10,14)`, attributes
+   `PM_Weapon=Knife`, `PM_WeaponEquipped=true`; a second Q sets `weaponSprite=none`,
+   `weaponLabel=visible=false`. Weapon label position follows the facing hand anchor
+   (`pos=(0.575,0.425)` for down/up, `(0.425,0.425)` for right, `(0.350,0.425)` for left).
+6. Logs: `node tools/luau.mjs tools/log-check.luau Client 25` -> `scriptErrors=0 -> NO_SCRIPT_ERRORS`.
+7. Normal mode check: stop Play, start `PM_Visual` (or normal Play), read with
+   `pixel-character-read.luau` -> `PM_PixelCharacter billboard: NOT FOUND` and the client log has no
+   script errors (the prototype is off without the flag).
+
+Static art data check (Edit DataModel): require `StarterPlayerScripts.PM_Client.PixelArtData` and
+compare `buildCharacterAtlas("Default")` with `buildCharacterAtlas("Moonlight")`: same rects, different
+palette bytes; `buildWeaponAtlas()` is 32x16.
+
+### 5f. Log check
 
 During or right after Play:
 `node tools/luau.mjs tools/log-check.luau Server 25` and `node tools/luau.mjs tools/log-check.luau Client 25`.

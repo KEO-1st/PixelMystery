@@ -20,6 +20,8 @@ const MANIFEST = [
   { local: "src/client/RoleRoulette.luau", path: "game.StarterPlayer.StarterPlayerScripts.PM_Client.RoleRoulette", className: "ModuleScript" },
   { local: "src/client/InputController.luau", path: "game.StarterPlayer.StarterPlayerScripts.PM_Client.InputController", className: "ModuleScript" },
   { local: "src/client/EffectsController.luau", path: "game.StarterPlayer.StarterPlayerScripts.PM_Client.EffectsController", className: "ModuleScript" },
+  { local: "src/client/PixelArtData.luau", path: "game.StarterPlayer.StarterPlayerScripts.PM_Client.PixelArtData", className: "ModuleScript" },
+  { local: "src/client/PixelCharacterController.luau", path: "game.StarterPlayer.StarterPlayerScripts.PM_Client.PixelCharacterController", className: "ModuleScript" },
   { local: "src/tests/RunTest.server.luau", path: "game.ServerScriptService.PM_Tests.RunTest", className: "Script" },
 ];
 

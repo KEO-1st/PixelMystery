@@ -90,6 +90,9 @@ src/
     RoleRoulette.luau      private client-side slot-machine role reveal animation
     InputController.luau   mouse/touch -> Attack remote (only when allowed)
     EffectsController.luau placeholder attack effects (slash, tracer, hit flash)
+    PixelArtData.luau      original code-generated pixel art: character atlas (4 facings,
+                           2 idle + 4 walk frames), Knife/Gun sprites, palette/skins
+    PixelCharacterController.luau  2.5D pixel-art presentation prototype (off in normal play)
   tests/
     RunTest.server.luau    test-only harness; does nothing in normal play
 tools/                     MCP helpers, deploy script, test runners, live test helpers,
@@ -109,7 +112,8 @@ ServerScriptService
   PM_Tests             (Folder)  RunTest (Script)
 StarterPlayer.StarterPlayerScripts
   PM_Client            (Folder)  ClientMain (LocalScript), CameraController,
-                                 HudController, RoleRoulette, InputController, EffectsController
+                                 HudController, RoleRoulette, InputController, EffectsController,
+                                 PixelArtData, PixelCharacterController
 Workspace
   PM_Map               (Folder)  placeholder arena + lobby (built by tools/build-map.luau)
 ```
@@ -133,6 +137,40 @@ can read these attributes without changing the gameplay rules.
 
 Test-only: a string payload `"PM_FOCUS"` on `Attack` is ignored by `CombatService`
 and read by `RunTest` to identify the watched client.
+
+## 2.5D pixel-art character prototype (in progress)
+
+The prototype is **off in normal play**. The server sets the ReplicatedStorage attribute
+`PM_PixelCharacterPrototype = true` only in test mode `PM_PixelChar`; the normal character and
+round work as before.
+
+Architecture decisions for the first character:
+
+- **Gameplay proxy stays Roblox-native.** The real character, Humanoid, collision, hit detection,
+  camera and Tools do not change. The client hides the default 3D parts (`Transparency = 1`) and draws
+  a 2D sprite at the same position instead. No gameplay rule depends on the visual layer.
+- **Rendering:** a `BillboardGui` attached to `HumanoidRootPart` with a `Pixelated` `ImageLabel`
+  (`ResampleMode = Enum.ResamplerMode.Pixelated`). The atlas is an `EditableImage` created at
+  runtime from pixel data in `PixelArtData.luau` (`AssetService:CreateEditableImage` +
+  `WritePixelsBuffer`, shown through `ImageLabel.ImageContent = Content.fromObject(...)`). This is
+  original art generated in code: no external images and no uploads ($0).
+- **One character, 4 facings, 8 tracks:** 24x32 pixel chibi, atlases 96x256 (4 frames x 8 tracks:
+  down/up/left/right x idle/walk). Idle uses 2 frames, walk uses a 4-frame cycle.
+- **Direction and animation:** `Humanoid.MoveDirection` is converted to screen space with the current
+  camera's Right/Look vectors. Horizontal-dominant movement picks left/right; vertical-dominant
+  movement picks down (toward camera) or up (away from camera, shows the back). The walk cycle keeps
+  playing even when a wall blocks movement. Idle keeps the last facing.
+- **Separate weapon sprites:** Knife (10x14) and Gun (18x12) live on their own 32x16 atlas. A second
+  `ImageLabel` is placed at a per-facing hand anchor (`PixelArtData.HAND_ANCHORS - grip`). Visibility
+  follows the replicated character attributes `PM_Weapon` / `PM_WeaponEquipped`, so equipping or
+  hiding with Q shows/hides the weapon without redrawing the character.
+- **Skins:** palette-only overrides in `PixelArtData.Skins` (`Default`, `Moonlight`). Every skin uses
+  the same frames and hand anchors; only the colors change.
+- **Live debugging:** the client billboard publishes `PM_Direction`, `PM_Anim`, `PM_Frame`,
+  `PM_WeaponSprite`, `PM_Skin` attributes for the live test tools.
+
+What is still placeholder: final character art, more animations (attack/death), lighting integration,
+weapon sprites for all poses/attacks, and multiplayer visual testing of the sprite layer.
 
 ## Dependencies
 

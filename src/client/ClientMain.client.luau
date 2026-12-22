@@ -6,12 +6,14 @@ local CameraController = require(script.Parent.CameraController)
 local HudController = require(script.Parent.HudController)
 local InputController = require(script.Parent.InputController)
 local EffectsController = require(script.Parent.EffectsController)
+local PixelCharacterController = require(script.Parent.PixelCharacterController)
 
 local snapshot = nil
 
 CameraController.init()
 HudController.init()
 EffectsController.init(Remotes)
+PixelCharacterController.init()
 InputController.init(Remotes, function()
 	return snapshot
 end)

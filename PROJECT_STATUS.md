@@ -7,7 +7,8 @@ Last updated: 2026-12-22
 - **Playable prototype**: one full round loop works with 2-3 players in Studio multiplayer tests.
 - **Repository**: private GitHub repository `KEO-1st/PixelMystery`, branch `main`.
 - **Last verified test run**: 2026-12-22 round sequence pass: `PM_Prototype` 258 checks,
-  `PM_Overlay` PASS, live roulette/preparation/Q key test PASS. See DEVLOG.md.
+  `PM_Overlay` PASS, live roulette/preparation/Q key test PASS. Pixel-art character prototype
+  live solo check (`PM_PixelChar`): sprite, 4-direction walk/idle, Q weapon sprite PASS. See DEVLOG.md.
 - **Art**: placeholder. **Sounds**: none. **New animations**: none yet.
 
 ## Completed and verified features
@@ -55,6 +56,20 @@ Client:
 - [x] Aim point matches the real mouse position (GUI inset subtracted).
 - [x] Placeholder attack effects: knife slash, gun tracer, hit flash.
 
+2.5D pixel-art character prototype (technical, off in normal play):
+
+- [x] Rendering approach: the real character stays as an invisible gameplay proxy; the client draws an
+      original 24x32 pixel-art character with a `BillboardGui` + `Pixelated` `ImageLabel` whose
+      atlas is a runtime `EditableImage` built from code-generated art in `PixelArtData.luau`.
+- [x] Directional movement: 4 facings from `Humanoid.MoveDirection` relative to the camera, 2-frame
+      idle and 4-frame walk cycle; walk animates even when blocked by a wall.
+- [x] Separate weapon sprites (Knife, Gun) on their own atlas, placed at per-facing hand anchors and
+      shown/hidden from `PM_Weapon` / `PM_WeaponEquipped` without redrawing the character.
+- [x] Skins as palette-only overrides (`Default`, `Moonlight`); same frames and hand anchors
+      (verified: identical rects, only palette bytes differ).
+- [x] Prototype gated behind `ReplicatedStorage.PM_PixelCharacterPrototype` (test mode `PM_PixelChar`).
+      Normal play still shows the default character (checked live) with no script errors.
+
 Testing and tooling:
 
 - [x] Automated 3-client test `PM_Prototype`: **258 checks passed** (`tools/mp-out.txt` from the last run).
@@ -73,6 +88,12 @@ Testing and tooling:
       (gun miss click, gun hit click), with screenshots captured.
 - [x] Live mid-round join tested with a server-created bot (spectator in round 2, Sheriff in round 3).
 - [x] Death overlay and result banners captured and checked (`tools/captures/`).
+- [x] Pixel prototype live solo test (`PM_PixelChar`): BillboardGui size 8x8 with EditableImage content,
+      22/22 default parts hidden, idle frames change, W/A/S/D move and switch direction
+      (up/left/down/right) with walk frames, first Q shows the Knife sprite at the hand and second Q
+      hides it; client log `scriptErrors=0`. Screenshots `tools/captures/pixel-char-idle.jpg`,
+      `pixel-char-weapon.jpg` inspected. `PixelArtData` atlas check: 96x256 character, 32x16 weapon,
+      4 dirs x 2 anims, 2 idle + 4 walk frames, skin rects identical, palette bytes differ.
 - [x] Zero script errors in the tested client and server logs (Studio plugin noise ignored).
 - [x] Git repository, `.gitignore`, `.gitattributes`, quick check, regression runner, git sync helper.
 
@@ -81,8 +102,9 @@ Testing and tooling:
 - [ ] Modular character skins and independent weapon skins. Weapon visibility uses replicated
       character attributes (`PM_Weapon`, `PM_WeaponEquipped`) so pixel-art sprite layers can replace
       the placeholder Tools later, but those sprites do not exist yet.
-- [ ] Final pixel-art characters, tiles, map art and the Alabaster Dawn-style visual pass (a
-      technical character prototype is tracked separately in DEVLOG.md).
+- [ ] Final pixel-art characters, tiles, map art and the Alabaster Dawn-style visual pass. Only one
+      code-generated prototype character exists; the Gun sprite, attack/death animations and the
+      multiplayer sprite layer are not verified yet.
 - [ ] Sounds and new animations.
 - [ ] Cosmetics, shop, crates, monetization (intentionally deferred).
 - [ ] Joining cross-server, or a lobby for more than 3 players tested at scale.
@@ -96,6 +118,9 @@ Testing and tooling:
 - Live gun/knife/join tests need manual steps and are flaky because the Studio MCP connection can drop
   and `execute_luau` works only on the focused DataModel.
 - The map is a placeholder arena built by `tools/build-map.luau`.
+- The pixel-art character prototype was verified in solo live Play only; other clients seeing the
+  sprite, the Gun sprite placement, attack/death animations and map/lighting integration are not
+  verified. The billboard size is world-scaled in a simple way (not zoom-aware).
 - `PixelMystery.rbxl` is a binary backup; changes in Studio are not saved to git until committed.
   Studio "Team Test" and local place notes have no version history.
 - Ammo is server-side only and resets each round.
@@ -110,13 +135,15 @@ Testing and tooling:
 
 ## Prioritized next tasks (suggested)
 
-1. **Real two-account join test** (Studio Team Test with two logged-in accounts, or published private
-   test place) to verify the real Roblox login/join flow and the player list.
-2. **Art direction pass**: original anime pixel-art characters and Alabaster Dawn-style perspective
-   and lighting, then modular skins.
+1. **Continue the pixel-art character prototype**: final original character art, attack/death/hit
+   animations, Gun/hand anchor check for every facing, and verify the sprite layer with multiple
+   clients in `PM_Prototype`/`PM_Overlay`.
+2. **Art direction pass**: environment tiles, lobby and arena in the same 2.5D pixel-art direction
+   (Alabaster Dawn-style perspective/lighting, original art).
 3. **Weapon skins** as independent cosmetic layers (read `PM_Weapon`/`PM_WeaponEquipped`).
-4. **Sounds** and attack/death animations.
-5. **Map design** (rooms, corridors, spawn points) after the art style is fixed.
+4. **Real two-account join test** (Studio Team Test with two logged-in accounts, or published private
+   test place) to verify the real Roblox login/join flow and the player list.
+5. **Sounds** and map design (rooms, corridors, spawn points) after the art style is fixed.
 
 ## How to continue (quick reference)
 

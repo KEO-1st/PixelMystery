@@ -62,6 +62,14 @@ Read this file first. Then follow the start-of-task checklist.
 - Weapon gameplay state (owned, equipped/hidden, ammo) stays in `WeaponService` and is separate from
   the placeholder Tool model (`buildKnife`/`buildGun`/`buildWeapon`). Keep that separation for the
   future modular pixel-art character and weapon sprites. Do not put gameplay checks in the visual model.
+- 2.5D pixel-art character prototype: `PixelArtData.luau` holds original code-generated pixel art
+  (character atlas, separate Knife/Gun atlas, palette skins) and `PixelCharacterController.luau` is
+  the client presentation layer (BillboardGui + Pixelated ImageLabel + runtime EditableImage). The
+  Roblox character stays as the invisible gameplay proxy (movement, collision, hit detection, Tools
+  unchanged). The prototype is OFF in normal play and turns on only when the server sets
+  `ReplicatedStorage:SetAttribute("PM_PixelCharacterPrototype", true)` (test mode `PM_PixelChar`).
+  Weapon sprites must keep reading `PM_Weapon`/`PM_WeaponEquipped`; never put gameplay state in the
+  visual layer. Keep new artwork original and code-generated or repo-local (no paid assets).
 - Known Studio noise errors to ignore: `Failed to load plugin ... Assistant_...`, `Assistant plugin version`, `ContentId`.
 
 ## 5. Testing (tiers)
