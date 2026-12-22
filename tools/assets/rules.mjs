@@ -63,7 +63,78 @@ export const CATEGORIES = {
     seamless: false,
     sprite: false,
   },
+  // ---- Floating lobby island artwork (concept + environment sheet) ----
+  // New sprite categories use explicit target sizes (sidecar pixelSize or a sheet map).
+  // The target size is chosen per asset so the visual pixel density stays near the
+  // character reference (PIXEL_STUDS = 0.16 studs per art pixel). Do not auto-divide by 6.
+  foliage: {
+    label: "Trees, bushes and plants",
+    folder: "foliage",
+    processed: "processed/foliage",
+    prefix: "foliage",
+    defaultPixelSize: null,
+    seamless: false,
+    sprite: true,
+  },
+  ground: {
+    label: "Ground tiles and platforms",
+    folder: "ground",
+    processed: "processed/ground",
+    prefix: "ground",
+    defaultPixelSize: null,
+    seamless: false,
+    sprite: true,
+  },
+  terrain: {
+    label: "Cliffs, rocks and island terrain",
+    folder: "terrain",
+    processed: "processed/terrain",
+    prefix: "terrain",
+    defaultPixelSize: null,
+    seamless: false,
+    sprite: true,
+  },
+  structures: {
+    label: "Buildings and built props",
+    folder: "structures",
+    processed: "processed/structures",
+    prefix: "struct",
+    defaultPixelSize: null,
+    seamless: false,
+    sprite: true,
+  },
 };
+
+// Categories whose sources are soft painted art and are converted with the new model:
+// area-average downscale, smart shadow handling and palette reduction.
+// floors/architecture/props keep the original nearest-neighbor behavior as fallback.
+export const SOFT_SPRITE_CATEGORIES = ["foliage", "ground", "terrain", "structures"];
+
+// Pixel density reference. One world art pixel = 0.16 studs, the same as characters.
+export const PIXEL_STUDS = 0.16;
+
+// Palette sizes used in the conversion previews (user chooses the final one).
+export const PALETTE_OPTIONS = [32, 48, 64];
+
+// Defaults for soft sprite processing. Can be overridden per asset in the sidecar JSON.
+export const SOFT_SPRITE_DEFAULTS = {
+  downscale: "area",            // area-average downscale (true color, anti-aliased source)
+  fit: "contain",               // keep aspect, bottom-center on the target canvas; "fill" stretches
+  align: "bottom",
+  shadowMode: "smart",          // smart = keep shadows with banded alpha and tint; hard = threshold; keep = no change
+  shadowMaxLuminance: 110,      // semi-transparent pixels darker than this are treated as shadow
+  shadowTint: 0.65,             // how far shadow pixels move toward shadowColor
+  shadowColor: [24, 20, 44],
+  shadowBands: [0, 80, 144, 255], // alpha below 48 -> 0, below 112 -> 80, below 192 -> 144, else 255
+  paletteColors: 48,            // target palette size (32, 48 or 64)
+};
+
+// Reference artwork folder (concept art and sheets). Never processed directly.
+export const REFERENCE_FOLDER = "reference";
+// Sheet maps describe how to cut a multi-object sheet into named asset crops.
+export const SHEETMAP_FOLDER = "sheetmaps";
+// Generated previews (contact sheets, palette comparisons).
+export const PREVIEW_FOLDER = "previews";
 
 // Zones that exist in the game world pass. Keys are the lower-case name used in filenames.
 export const FLOOR_ZONES = {

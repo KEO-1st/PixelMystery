@@ -11,8 +11,8 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync, copyFileSync } from "node:fs";
 import { dirname, join, posix, relative, sep } from "node:path";
 import { decodePng, encodePng } from "./png.mjs";
-import { createImage, hardAlpha, resizeNearest, scaleNearest, cropImage, prepareSprite, blit, countColors, countSemiTransparent, countTransparent } from "./pixel.mjs";
-import { CATEGORIES, FLOOR_ZONES, WALL_ZONES, PROP_RECTS, PROPS_ATLAS, ROBLOX_SCALE, SIDECAR_DEFAULTS, zoneByLower, propByLower } from "./rules.mjs";
+import { createImage, hardAlpha, resizeNearest, scaleNearest, cropImage, prepareSprite, prepareSpriteArea, processAlpha, quantizeColors, blit, countColors, countSemiTransparent, countTransparent } from "./pixel.mjs";
+import { CATEGORIES, FLOOR_ZONES, WALL_ZONES, PROP_RECTS, PROPS_ATLAS, ROBLOX_SCALE, SIDECAR_DEFAULTS, SOFT_SPRITE_CATEGORIES, SOFT_SPRITE_DEFAULTS, PALETTE_OPTIONS, REFERENCE_FOLDER, SHEETMAP_FOLDER, PREVIEW_FOLDER, zoneByLower, propByLower } from "./rules.mjs";
 
 export const MANIFEST_VERSION = 1;
 
@@ -25,7 +25,7 @@ export function assetsPath(root, ...parts) {
 }
 
 export function ensureFolders(root) {
-  const dirs = ["incoming", "approved", "processed/tiles", "processed/props", "processed/characters", "processed/weapons", "processed/ui", "processed/roblox"];
+  const dirs = ["incoming", "approved", "processed/tiles", "processed/props", "processed/characters", "processed/weapons", "processed/ui", "processed/roblox", REFERENCE_FOLDER, SHEETMAP_FOLDER, PREVIEW_FOLDER, `${PREVIEW_FOLDER}/.gitkeep`];
   for (const cat of Object.values(CATEGORIES)) dirs.push(`incoming/${cat.folder}`, `approved/${cat.folder}`);
   for (const d of dirs) mkdirSync(assetsPath(root, d), { recursive: true });
   for (const rel of [
@@ -36,6 +36,8 @@ export function ensureFolders(root) {
     ["processed/characters"],
     ["processed/weapons"],
     ["processed/ui"],
+    [REFERENCE_FOLDER],
+    [SHEETMAP_FOLDER],
     ...Object.values(CATEGORIES).flatMap((c) => [
       ["incoming", c.folder],
       ["approved", c.folder],
@@ -44,6 +46,10 @@ export function ensureFolders(root) {
     const keep = assetsPath(root, ...rel, ".gitkeep");
     if (!existsSync(keep)) writeFileSync(keep, "");
   }
+  // Generated previews are not committed (only the empty folder).
+  const prevIgnore = assetsPath(root, PREVIEW_FOLDER, ".gitignore");
+  const prevContent = "# Generated previews. Rebuild with: node tools/asset-pipeline.mjs preview <sheetmap-id>\n*\n!.gitignore\n";
+  if (!existsSync(prevIgnore) || readFileSync(prevIgnore, "utf8") !== prevContent) writeFileSync(prevIgnore, prevContent);
   const robign = assetsPath(root, "processed/roblox/.gitignore");
   const content = "# Generated upload copies. Rebuild with: node tools/asset-pipeline.mjs process\n*\n!.gitignore\n";
   if (!existsSync(robign) || readFileSync(robign, "utf8") !== content) writeFileSync(robign, content);
@@ -157,6 +163,21 @@ export function describeAsset(category, imageFull, meta) {
     }
     target = meta.pixelSize;
   }
+  if (SOFT_SPRITE_CATEGORIES.includes(category)) {
+    // New sprite categories: target size is always explicit (sidecar pixelSize or the sheet map).
+    if (!Array.isArray(meta.pixelSize)) {
+      return { problem: `No target pixel size. Add \"pixelSize\": [width, height] to ${baseName.replace(/\.png$/i, ".json")} (art pixels at 0.16 studs per pixel).` };
+    }
+    if (meta.paletteColors !== undefined && !(Number.isInteger(meta.paletteColors) && meta.paletteColors > 0)) {
+      return { problem: "metadata paletteColors must be a positive whole number (32, 48 or 64 recommended)." };
+    }
+    if (meta.shadowMode !== undefined && !["smart", "keep", "hard"].includes(meta.shadowMode)) {
+      return { problem: "metadata shadowMode must be \"smart\", \"keep\" or \"hard\"." };
+    }
+    if (meta.fit !== undefined && !["contain", "fill"].includes(meta.fit)) {
+      return { problem: "metadata fit must be \"contain\" or \"fill\"." };
+    }
+  }
   if (!target) return { problem: "No target pixel size is defined for this asset." };
   return {
     id: parsed.id,
@@ -203,10 +224,23 @@ export function inspectImage(imageFull, desc) {
       if (info.transparentPixels === 0) warnings.push("Prop image has no transparent pixels. It will fill its whole sprite rectangle.");
       if (info.semiTransparentPixels > 0) warnings.push(`${info.semiTransparentPixels} semi-transparent pixels will be hardened (alpha ${desc.meta.alphaThreshold ?? SIDECAR_DEFAULTS.alphaThreshold}).`);
     }
-    if (desc.category !== "props" && info.semiTransparentPixels > 0) {
+    if (desc.category !== "props" && !SOFT_SPRITE_CATEGORIES.includes(desc.category) && info.semiTransparentPixels > 0) {
       warnings.push(`${info.semiTransparentPixels} semi-transparent pixels will be hardened (alpha ${desc.meta.alphaThreshold ?? SIDECAR_DEFAULTS.alphaThreshold}).`);
     }
-    if (info.colors > Math.max(64, tw * th)) {
+    if (SOFT_SPRITE_CATEGORIES.includes(desc.category)) {
+      if (desc.meta.downscale === undefined) {
+        // default soft model is area downscale + smart shadow + palette, nothing to warn about
+      }
+      if (desc.meta.paletteColors !== undefined && !PALETTE_OPTIONS.includes(desc.meta.paletteColors)) {
+        warnings.push(`paletteColors ${desc.meta.paletteColors} is not one of the preview options (${PALETTE_OPTIONS.join(", ")}).`);
+      }
+      if (img.width < tw * 2 || img.height < th * 2) {
+        warnings.push(`Source ${img.width}x${img.height} is less than 2x the target ${tw}x${th}; details may be lost.`);
+      }
+      if ((desc.meta.shadowMode || SOFT_SPRITE_DEFAULTS.shadowMode) === "smart" && info.transparentPixels === 0) {
+        warnings.push("Image has no transparent pixels, so there is no alpha to treat as shadow.");
+      }
+    } else if (info.colors > Math.max(64, tw * th)) {
       warnings.push(`Image has ${info.colors} colors for a ${tw}x${th} sprite; it may look noisy after downscaling. Prefer a limited palette with hard pixels.`);
     }
   }
@@ -384,7 +418,39 @@ function processOne(root, manifest, category, imageFull, desc, output) {
   const threshold = Number.isFinite(desc.meta.alphaThreshold) ? desc.meta.alphaThreshold : SIDECAR_DEFAULTS.alphaThreshold;
   const [tw, th] = desc.target;
   let result;
-  if (desc.category === "floors" || desc.category === "architecture") {
+  let softInfo = null;
+  if (SOFT_SPRITE_CATEGORIES.includes(desc.category)) {
+    // New soft sprite model: area downscale -> smart shadows -> palette reduction.
+    const opts = { ...SOFT_SPRITE_DEFAULTS, ...desc.meta };
+    const fitted = prepareSpriteArea(img, tw, th, { fit: opts.fit, align: opts.align, crop: opts.fit !== "fill" && desc.meta.crop === true });
+    const alpha = processAlpha(fitted.image, {
+      mode: opts.shadowMode,
+      threshold,
+      shadowMaxLuminance: opts.shadowMaxLuminance,
+      shadowTint: opts.shadowTint,
+      shadowColor: opts.shadowColor,
+      shadowBands: opts.shadowBands,
+    });
+    let finalImage = alpha.image;
+    let colorsAfter = countColors(finalImage);
+    let paletteColors = null;
+    if (opts.paletteColors) {
+      const q = quantizeColors(finalImage, opts.paletteColors);
+      finalImage = q.image;
+      colorsAfter = q.colorsAfter;
+      paletteColors = opts.paletteColors;
+    }
+    result = { image: finalImage, method: `${fitted.method}+${opts.shadowMode}-shadow${paletteColors ? `+palette${paletteColors}` : ""}` };
+    softInfo = {
+      paletteColors,
+      colorsAfter,
+      shadowMode: opts.shadowMode,
+      shadowPixels: alpha.stats.shadowPixels,
+      bandedPixels: alpha.stats.bandedPixels,
+      hardenedPixels: alpha.stats.hardenedPixels,
+      keptAlpha: alpha.stats.keptAlpha,
+    };
+  } else if (desc.category === "floors" || desc.category === "architecture") {
     // Tiles: hard alpha (stays opaque) + exact nearest-neighbor to the tile art size.
     result = { image: resizeNearest(hardAlpha(img, threshold), tw, th), method: "nearest" };
   } else {
@@ -427,6 +493,7 @@ function processOne(root, manifest, category, imageFull, desc, output) {
     robloxAssetId: linked,
     status: linked ? "linked" : "processed",
   };
+  if (softInfo) Object.assign(entry, softInfo);
   if (output.extra) Object.assign(entry, output.extra);
   manifest.assets[desc.id] = entry;
   return { problems, warnings: outputWarnings, entry };
@@ -744,6 +811,18 @@ export function generateLuauMap(root, manifest) {
   luau.push(`\tscale = ${ROBLOX_SCALE},`);
   luau.push(`\twidth = ${PROPS_ATLAS.width},`);
   luau.push(`\theight = ${PROPS_ATLAS.height},`);
+  luau.push("}");
+  luau.push("");
+
+  // Soft sprite assets (foliage, ground, terrain, structures). nil image = placeholder/not linked.
+  luau.push("-- Sprite assets cut from sheets. Key = asset id, image = nil until linked. Sizes are art px.");
+  luau.push("PixelWorldAssets.Sprites = {");
+  const spriteEntries = currentAssets(manifest).filter((e) => SOFT_SPRITE_CATEGORIES.includes(e.category) && e.id !== PROPS_ATLAS.id);
+  for (const entry of spriteEntries) {
+    const idKey = /^[A-Za-z_][A-Za-z0-9_]*$/.test(entry.id) ? entry.id : `["${entry.id}"]`;
+    const sizes = entry.pixelSize || entry.processed?.nativeSize || [0, 0];
+    luau.push(`\t${idKey} = { image = ${luauStr(entry.robloxAssetId || null)}, category = "${entry.category}", width = ${sizes[0]}, height = ${sizes[1]} },`);
+  }
   luau.push("}");
   luau.push("");
   luau.push("return PixelWorldAssets");

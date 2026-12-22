@@ -24,4 +24,8 @@ PixelWorldAssets.PropsAtlas = {
 	height = 56,
 }
 
+-- Sprite assets cut from sheets. Key = asset id, image = nil until linked. Sizes are art px.
+PixelWorldAssets.Sprites = {
+}
+
 return PixelWorldAssets

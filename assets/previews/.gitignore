@@ -1,0 +1,3 @@
+# Generated previews. Rebuild with: node tools/asset-pipeline.mjs preview <sheetmap-id>
+*
+!.gitignore

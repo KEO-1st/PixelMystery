@@ -8,7 +8,8 @@
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { execSync } from "node:child_process";
 import { join, relative } from "node:path";
-import { PROP_RECTS } from "./assets/rules.mjs";
+import { PROP_RECTS, CATEGORIES, SOFT_SPRITE_CATEGORIES, PALETTE_OPTIONS } from "./assets/rules.mjs";
+import { loadSheetMap, listSheetMaps } from "./assets/sheet.mjs";
 
 const root = process.cwd();
 let passed = 0;
@@ -109,6 +110,25 @@ try {
     if (!m || +m[1] !== rect.offset[0] || +m[2] !== rect.offset[1] || +m[3] !== rect.size[0] || +m[4] !== rect.size[1]) drift.push(name);
   }
   check(drift.length === 0, "asset rules PROP_RECTS match PixelWorldArt.PROP_RECTS" + (drift.length ? " (mismatch: " + drift.join(", ") + ")" : ""));
+  // New soft sprite categories and their folders.
+  const cats = ["foliage", "ground", "terrain", "structures"];
+  const missingCats = cats.filter((c) => !CATEGORIES[c] || !SOFT_SPRITE_CATEGORIES.includes(c) || !existsSync(join(root, "assets", "incoming", CATEGORIES[c].folder)) || !existsSync(join(root, "assets", "approved", CATEGORIES[c].folder)));
+  check(missingCats.length === 0, "new asset categories (foliage, ground, terrain, structures) and their folders exist" + (missingCats.length ? " (missing: " + missingCats.join(", ") + ")" : ""));
+  check(PALETTE_OPTIONS.join(",") === "32,48,64", "palette conversion options are 32, 48 and 64 colors");
+  // Sheet maps (concept sheet crops) must be valid.
+  const sheetMaps = listSheetMaps(root);
+  const badMaps = [];
+  for (const id of sheetMaps) {
+    const loaded = loadSheetMap(root, id);
+    if (loaded.problems.length > 0) badMaps.push(id + ": " + loaded.problems[0]);
+  }
+  check(sheetMaps.length > 0 && badMaps.length === 0, "sheet maps are valid (" + sheetMaps.join(", ") + ")" + (badMaps.length ? " (problems: " + badMaps.join("; ") + ")" : ""));
+  const sheetLinks = [];
+  for (const id of sheetMaps) {
+    const loaded = loadSheetMap(root, id);
+    if (loaded.img) sheetLinks.push(id);
+  }
+  check(sheetMaps.length > 0 && sheetLinks.length === sheetMaps.length, "sheet map source images exist and decode");
 } catch (err) {
   check(false, "asset pipeline checks ran: " + err.message);
 }

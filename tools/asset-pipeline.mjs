@@ -9,13 +9,26 @@
 //   node tools/asset-pipeline.mjs link <id> <rbxassetid://...>   record an uploaded Roblox image ID
 //   node tools/asset-pipeline.mjs unlink <id>          remove a Roblox ID (fall back to placeholder)
 //   node tools/asset-pipeline.mjs status               show the pipeline state
+//   node tools/asset-pipeline.mjs preview <map-id>     cut a sheet map into non-destructive previews (contact sheet, palettes)
+//   node tools/asset-pipeline.mjs extract <map-id> [item...]   cut sheet items into assets/incoming/ (waits for approval)
+//   node tools/asset-pipeline.mjs detect-sheet <png> [map-id]  find crops from the alpha channel and write a draft sheet map
 //   node tools/asset-pipeline.mjs self-test            run an end-to-end test in a temp folder
 import { existsSync, readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { encodePng, decodePng } from "./assets/png.mjs";
 import { createImage, setPixel, getPixel } from "./assets/pixel.mjs";
-import { CATEGORIES, FLOOR_ZONES, WALL_ZONES, PROP_RECTS, PROPS_ATLAS, ROBLOX_SCALE } from "./assets/rules.mjs";
+import { CATEGORIES, FLOOR_ZONES, WALL_ZONES, PROP_RECTS, PROPS_ATLAS, ROBLOX_SCALE, PALETTE_OPTIONS, SOFT_SPRITE_DEFAULTS, SHEETMAP_FOLDER } from "./assets/rules.mjs";
+import { createHash } from "node:crypto";
+import {
+  detectSheetItems,
+  loadSheetMap,
+  previewSheetMap,
+  extractSheetItems,
+  writeDraftSheetMap,
+  listSheetMaps,
+} from "./assets/sheet.mjs";
+import { createImage as createImageSheet, setPixel as setPixelSheet, prepareSpriteArea, processAlpha, quantizeColors } from "./assets/pixel.mjs";
 import {
   ensureFolders,
   scan,
@@ -131,6 +144,17 @@ function cmdValidate() {
   } else {
     problems.push("src/client/PixelWorldArt.luau not found.");
   }
+  // Sheet maps: every map must load, validate and point to an existing source image.
+  for (const mapId of listSheetMaps(root)) {
+    const loaded = loadSheetMap(root, mapId);
+    for (const p of loaded.problems) problems.push(`sheetmaps/${mapId}.json: ${p}`);
+  }
+  for (const cat of ["foliage", "ground", "terrain", "structures"]) {
+    if (!CATEGORIES[cat]) problems.push(`rules: new category "${cat}" is missing from CATEGORIES.`);
+    else if (!existsSync(assetsPath(root, "incoming", CATEGORIES[cat].folder)) || !existsSync(assetsPath(root, "approved", CATEGORIES[cat].folder))) {
+      problems.push(`rules: folders for category "${cat}" are missing. Run init.`);
+    }
+  }
   const mapPath = join(root, "src/client/PixelWorldAssets.luau");
   if (!existsSync(mapPath)) problems.push("src/client/PixelWorldAssets.luau is missing. Run process or init.");
   else if (!readFileSync(mapPath, "utf8").includes("GENERATED FILE")) problems.push("src/client/PixelWorldAssets.luau has no generated-file header.");
@@ -174,6 +198,86 @@ function cmdStatus() {
   if (missing.length > 0) console.log(`\nProps atlas waiting for: ${missing.join(", ")}`);
   const mapPath = join(root, "src/client/PixelWorldAssets.luau");
   console.log(`\nLuau map: ${existsSync(mapPath) ? "present" : "MISSING (run init or process)"}`);
+}
+
+function cmdPreview(args) {
+  const id = args[0];
+  if (!id) {
+    console.error("Usage: node tools/asset-pipeline.mjs preview <sheetmap-id> [--palettes 32,48,64] [--detail id,id] [--zoom 2] [--detail-zoom 4]");
+    process.exit(1);
+  }
+  const opts = {};
+  for (let i = 1; i < args.length; i++) {
+    if (args[i] === "--palettes") opts.palettes = args[++i].split(",").map(Number).filter((n) => n > 0);
+    else if (args[i] === "--detail") opts.detailItems = args[++i].split(",");
+    else if (args[i] === "--zoom") opts.zoom = Number(args[++i]);
+    else if (args[i] === "--detail-zoom") opts.detailZoom = Number(args[++i]);
+    else if (args[i] === "--chosen") opts.chosenPalette = Number(args[++i]);
+  }
+  ensureFolders(root);
+  const res = previewSheetMap(root, id, opts);
+  if (res.warnings.length > 0) printList("Warnings", res.warnings, "none");
+  if (!res.ok) {
+    printList("Problems", res.problems, "none");
+    process.exit(1);
+  }
+  console.log(`\nPreview written for sheet map \"${id}\" (${res.report.items.length} items). Nothing was approved or processed.`);
+  for (const f of res.files) console.log(`  - assets/${f}`);
+  console.log("\nOpen assets/previews/" + id + "/contact-sheet.png and compare-detail.png.");
+}
+
+function cmdExtract(args) {
+  const id = args[0];
+  if (!id) {
+    console.error("Usage: node tools/asset-pipeline.mjs extract <sheetmap-id> [item-id...] [--overwrite]");
+    process.exit(1);
+  }
+  const overwrite = args.includes("--overwrite");
+  const ids = args.slice(1).filter((a) => !a.startsWith("--"));
+  ensureFolders(root);
+  const res = extractSheetItems(root, id, ids, { overwrite });
+  printList("Crops written to assets/incoming/ (waiting for your approval)", res.written, "none");
+  if (res.problems.length > 0) printList("Problems", res.problems, "none");
+  console.log("\nNothing was approved or processed. Next: review the files, then run approve and process.");
+  if (res.problems.length > 0) process.exit(1);
+}
+
+function cmdDetectSheet(args) {
+  const png = args[0];
+  if (!png) {
+    console.error("Usage: node tools/asset-pipeline.mjs detect-sheet <assets-relative-png> [draft-map-id] [--dilate 2] [--alpha 128] [--min-area 64]");
+    process.exit(1);
+  }
+  const opts = { dilate: 2, alphaThreshold: 128, minArea: 64 };
+  let mapId = null;
+  for (let i = 1; i < args.length; i++) {
+    if (args[i] === "--dilate") opts.dilate = Number(args[++i]);
+    else if (args[i] === "--alpha") opts.alphaThreshold = Number(args[++i]);
+    else if (args[i] === "--min-area") opts.minArea = Number(args[++i]);
+    else if (!args[i].startsWith("--")) mapId = args[i];
+  }
+  const full = assetsPath(root, png);
+  if (!existsSync(full)) {
+    console.error(`Image not found under assets/: ${png}`);
+    process.exit(1);
+  }
+  let img;
+  try {
+    img = decodePng(readFileSync(full));
+  } catch (err) {
+    console.error(`Cannot read PNG: ${err.message}`);
+    process.exit(1);
+  }
+  const items = detectSheetItems(img, opts);
+  console.log(`Detected ${items.length} object(s) in ${png} (${img.width}x${img.height}):`);
+  items.forEach((it, i) => console.log(`  ${String(i + 1).padStart(2)}. crop [${it.crop.join(", ")}]  area ${it.area}`));
+  if (mapId) {
+    const { file } = writeDraftSheetMap(root, mapId, png, items, { alphaThreshold: opts.alphaThreshold, dilate: opts.dilate });
+    console.log(`\nDraft sheet map written: ${file.replace(/\\/g, "/")}`);
+    console.log("Rename ids, pick categories and target sizes, then run preview again.");
+  } else {
+    console.log("\nAdd a draft-map-id to write assets/sheetmaps/<id>.json with these crops.");
+  }
 }
 
 // ---- Self-test (temp folder only; never touches project assets) ---------------
@@ -353,6 +457,152 @@ function cmdSelfTest() {
     check(!!parseAssetName("floors", "floor_attic.png").problem, "unknown zone is reported");
     check(parseAssetName("props", "prop_lantern.png").key === "Lantern", "parse prop_lantern -> Lantern");
     check(!!parseAssetName("props", "lamp.png").problem, "bad prop filename is reported");
+
+    // ---- Phase 1: new categories, soft sprite processing, sheets and previews ----
+    check(parseAssetName("foliage", "foliage_sakura_great.png").id === "foliage_sakura_great", "parse foliage_sakura_great -> new foliage category");
+    check(parseAssetName("ground", "ground_tile_grass.png").id === "ground_tile_grass", "parse ground_tile_grass -> new ground category");
+    check(parseAssetName("terrain", "terrain_cliff_big.png").id === "terrain_cliff_big", "parse terrain_cliff_big -> new terrain category");
+    check(parseAssetName("structures", "struct_fountain.png").id === "struct_fountain", "parse struct_fountain -> new structures category");
+    check(!!parseAssetName("structures", "foliage_bad.png").problem, "wrong prefix for structures is reported");
+    check(!!parseAssetName("foliage", "foliage_bad-name.png").problem, "bad characters in new category name are reported");
+
+    // Missing pixelSize for a soft sprite category -> problem.
+    const incFoliage = assetsPath(dir, "incoming", "foliage");
+    writeFileSync(join(incFoliage, "foliage_no_size.png"), encodePng(createImage(48, 48, [30, 120, 60, 255])));
+    const scanSoft = scan(dir);
+    check(scanSoft.report.problems.some((p) => p.includes("foliage_no_size") && p.includes("pixelSize")), "new category without pixelSize is reported");
+
+    // Plain pixel checks for the soft model.
+    const tiny = createImage(4, 4, [0, 0, 0, 0]);
+    fillRect(tiny, 0, 0, 2, 4, [200, 100, 50, 255]);
+    fillRect(tiny, 2, 0, 1, 4, [20, 20, 30, 120]); // dark semi-transparent shadow column
+    fillRect(tiny, 3, 0, 1, 4, [245, 240, 230, 100]); // light semi-transparent glow column
+    const smart = processAlpha(tiny, { mode: "smart" });
+    check(smart.stats.shadowPixels === 4 && smart.stats.hardenedPixels === 4, "smart alpha detects dark semi-transparent pixels as shadow and light ones as normal");
+    const shadowPx = getPixel(smart.image, 2, 0);
+    const glowPx = getPixel(smart.image, 3, 0);
+    check(shadowPx[3] === 144 && shadowPx[0] < 30, "smart shadow keeps a banded alpha and tinted dark color");
+    check(glowPx[3] === 0, "light semi-transparent pixel is thresholded to 0 with hard alpha threshold 128");
+    const hard = processAlpha(tiny, { mode: "hard" });
+    check(getPixel(hard.image, 2, 0)[3] === 0 && getPixel(hard.image, 3, 0)[3] === 0, "hard alpha mode removes all semi-transparent pixels");
+    const keep = processAlpha(tiny, { mode: "keep" });
+    check(getPixel(keep.image, 2, 0)[3] === 120 && getPixel(keep.image, 3, 0)[3] === 100, "keep alpha mode leaves alpha values unchanged");
+    const many = createImage(16, 16, [0, 0, 0, 255]);
+    for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) setPixel(many, i, j, [i * 16, j * 16, (i + j) * 8, 255]);
+    const q32 = quantizeColors(many, 32);
+    const q48 = quantizeColors(many, 48);
+    const q64 = quantizeColors(many, 64);
+    check(q32.colorsAfter <= 32 && q48.colorsAfter <= 48 && q64.colorsAfter <= 64, "quantizeColors limits the palette to 32, 48 and 64 colors");
+    check(q32.colorsBefore === 256 && q32.colorsAfter >= 2, "quantizeColors reports colors before and after");
+    check(getPixel(q32.image, 0, 0)[3] === 255, "quantizeColors keeps alpha");
+
+    // Area downscale averages instead of picking single pixels.
+    const half = createImage(8, 8, [0, 0, 0, 0]);
+    fillRect(half, 0, 0, 1, 1, [0, 0, 0, 255]);
+    fillRect(half, 1, 0, 1, 1, [200, 200, 200, 255]);
+    const avg = prepareSpriteArea(half, 1, 1, { fit: "fill" }).image;
+    check(avg.width === 1 && Math.abs(getPixel(avg, 0, 0)[0] - 100) <= 1, "area downscale averages neighbor pixels (0 and 200 -> about 100)");
+
+    // Soft sprite via normal pipeline: sidecar JSON with pixelSize + palette + smart shadows.
+    const softSrc = createImage(160, 160, [0, 0, 0, 0]);
+    for (let y = 10; y < 110; y++) for (let x = 20; x < 140; x++) setPixel(softSrc, x, y, [(x * 2) % 256, (y * 2) % 256, 120, 255]);
+    fillRect(softSrc, 20, 110, 120, 30, [18, 16, 30, 110]); // soft ground shadow
+    const softApproved = assetsPath(dir, "approved", "structures");
+    writeFileSync(join(softApproved, "struct_test_statue.png"), encodePng(softSrc));
+    writeFileSync(join(softApproved, "struct_test_statue.json"), JSON.stringify({ pixelSize: [32, 40], fit: "contain", paletteColors: 32, shadowMode: "smart" }));
+    const softRes = processApproved(dir);
+    const softManifest = loadManifest(dir);
+    const statue = softManifest.assets.struct_test_statue;
+    check(!!statue && softRes.audit.processed.includes("struct_test_statue"), "new structures asset is processed by the pipeline");
+    check(!!statue && statue.pixelSize[0] === 32 && statue.pixelSize[1] === 40 && statue.processed.nativeSize[0] === 32 && statue.processed.nativeSize[1] === 40, "soft sprite output has the requested target size 32x40");
+    check(!!statue && statue.method.includes("area-fit") && statue.method.includes("smart-shadow") && statue.method.includes("palette32"), "soft sprite method records area-fit + smart shadow + palette");
+    const statueNative = decodePng(readFileSync(assetsPath(dir, statue.processed.native)));
+    const statueColors = new Set();
+    for (let i = 0; i < statueNative.data.length; i += 4) if (statueNative.data[i + 3] > 0) statueColors.add((statueNative.data[i] << 16) | (statueNative.data[i + 1] << 8) | statueNative.data[i + 2]);
+    check(statueColors.size <= 32, "processed soft sprite uses at most 32 RGB colors");
+    const softAlphas = new Set();
+    let shadowKept = 0;
+    for (let i = 3; i < statueNative.data.length; i += 4) { softAlphas.add(statueNative.data[i]); if (statueNative.data[i] > 0 && statueNative.data[i] < 255) shadowKept++; }
+    check(shadowKept > 0 && softAlphas.has(144), "processed soft sprite keeps shadow pixels with a banded alpha (144)");
+    check(getPixel(statueNative, 0, 39)[3] === 0 || getPixel(statueNative, 0, 0)[3] === 0, "processed soft sprite keeps transparent background");
+    const statueRoblox = decodePng(readFileSync(assetsPath(dir, statue.processed.roblox)));
+    check(statueRoblox.width === 32 * ROBLOX_SCALE && statueRoblox.height === 40 * ROBLOX_SCALE, "soft sprite Roblox copy is 4x (128x160)");
+    check(linkAsset(dir, "struct_test_statue", "rbxassetid://777888999").ok, "link struct_test_statue succeeds");
+    const mapSoft = readFileSync(join(dir, "src/client/PixelWorldAssets.luau"), "utf8");
+    check(/Sprites = \{/.test(mapSoft) && /struct_test_statue = \{ image = "rbxassetid:\/\/777888999", category = "structures", width = 32, height = 40 \}/.test(mapSoft), "Luau map lists linked soft sprite with size and category");
+    check(loadManifest(dir).assets.floor_lobby === undefined, "incoming/approved isolation still holds after soft sprite processing");
+
+    // Sheet map, detection, previews and approval-gated extraction.
+    const refDir = assetsPath(dir, "reference");
+    mkdirSync(refDir, { recursive: true });
+    const softSheetSrc2 = createImage(260, 140, [0, 0, 0, 0]);
+    fillRect(softSheetSrc2, 10, 10, 90, 110, [220, 90, 60, 255]);
+    fillRect(softSheetSrc2, 150, 20, 100, 90, [70, 140, 220, 255]);
+    const sheetFile = join(refDir, "test_sheet.png");
+    writeFileSync(sheetFile, encodePng(softSheetSrc2));
+    const sheetHashBefore = createHash("sha256").update(readFileSync(sheetFile)).digest("hex");
+    const detected = detectSheetItems(softSheetSrc2, { alphaThreshold: 128, dilate: 2, minArea: 64 });
+    check(detected.length === 2, "detect-sheet finds 2 objects on a transparent sheet");
+    check(detected[0].crop.join(",") === "10,10,90,110" && detected[1].crop.join(",") === "150,20,100,90", "detect-sheet returns tight crop boxes in reading order");
+    const sheetMapsDir = assetsPath(dir, SHEETMAP_FOLDER);
+    mkdirSync(sheetMapsDir, { recursive: true });
+    const testMap = {
+      id: "test_island",
+      title: "Test island sheet",
+      source: "reference/test_sheet.png",
+      paletteColors: 32,
+      items: [
+        { id: "foliage_test_bush", category: "foliage", crop: [10, 10, 90, 110], target: [24, 24], fit: "contain", notes: "first" },
+        { id: "struct_test_box", category: "structures", crop: [150, 20, 100, 90], target: [24, 24], fit: "fill", notes: "second" },
+        { id: "ground_test_tile", category: "ground", crop: [10, 10, 90, 110], target: [16, 16], fit: "fill" },
+      ],
+    };
+    writeFileSync(join(sheetMapsDir, "test_island.json"), JSON.stringify(testMap, null, 2));
+    const loadedMap = loadSheetMap(dir, "test_island");
+    check(loadedMap.problems.length === 0 && listSheetMaps(dir).includes("test_island"), "sheet map loads and validates");
+    const badMap = JSON.parse(JSON.stringify(testMap));
+    badMap.items[0].category = "props";
+    badMap.items[1].id = "bad_name";
+    badMap.items[2].crop = [250, 130, 50, 50];
+    writeFileSync(join(sheetMapsDir, "bad_map.json"), JSON.stringify(badMap));
+    const loadedBad = loadSheetMap(dir, "bad_map");
+    check(loadedBad.problems.some((p) => p.includes("sprite category")), "sheet map rejects a non-sprite category");
+    check(loadedBad.problems.some((p) => p.includes("prefix")), "sheet map rejects an id with the wrong category prefix");
+    check(loadedBad.problems.some((p) => p.includes("outside the sheet")), "sheet map rejects a crop outside the image");
+    const approvedBefore = readdirSync(assetsPath(dir, "approved", "foliage"));
+    const manifestBeforePreview = JSON.stringify(loadManifest(dir).assets);
+    const prev = previewSheetMap(dir, "test_island", { palettes: [32, 48, 64], detailItems: ["foliage_test_bush", "struct_test_box"], detailZoom: 4 });
+    check(prev.ok && prev.report.items.length === 3, "preview runs for all sheet map items");
+    check(prev.files.includes("previews/test_island/contact-sheet.png") && existsSync(assetsPath(dir, "previews/test_island/contact-sheet.png")), "preview writes a contact sheet");
+    check([32, 48, 64].every((p) => existsSync(assetsPath(dir, `previews/test_island/contact-${p}-colors.png`))), "preview writes contact sheets for 32, 48 and 64 colors");
+    check(existsSync(assetsPath(dir, "previews/test_island/compare-detail.png")), "preview writes a palette detail comparison image");
+    check(existsSync(assetsPath(dir, "previews/test_island/index.md")) && existsSync(assetsPath(dir, "previews/test_island/report.json")), "preview writes the index and report");
+    const report = prev.report.items;
+    check(report[0].palettes[32].colors <= 32 && report[0].notes === "first" && report[0].sourceSize.join("x") === "90x110", "preview report lists crop, notes and reduced color counts");
+    const sheetHashAfter = createHash("sha256").update(readFileSync(sheetFile)).digest("hex");
+    check(sheetHashBefore === sheetHashAfter, "preview does not modify the source sheet image");
+    check(JSON.stringify(loadManifest(dir).assets) === manifestBeforePreview, "preview does not change the manifest");
+    check(JSON.stringify(readdirSync(assetsPath(dir, "approved", "foliage"))) === JSON.stringify(approvedBefore), "preview does not approve or move files");
+    const ex = extractSheetItems(dir, "test_island", ["foliage_test_bush", "struct_test_box"]);
+    check(ex.ok && ex.written.length === 2, "extract writes the selected sheet items");
+    check(existsSync(assetsPath(dir, "incoming/foliage/foliage_test_bush.png")) && existsSync(assetsPath(dir, "incoming/foliage/foliage_test_bush.json")), "extract writes the crop and sidecar into incoming/ (not approved/)");
+    check(!existsSync(assetsPath(dir, "approved/foliage/foliage_test_bush.png")), "extract never writes into approved/");
+    const bushSidecar = JSON.parse(readFileSync(assetsPath(dir, "incoming/foliage/foliage_test_bush.json"), "utf8"));
+    check(bushSidecar.pixelSize[0] === 24 && bushSidecar.paletteColors === 32 && bushSidecar.shadowMode === "smart" && bushSidecar.sheet === "sheetmaps/test_island.json", "extract sidecar carries pixelSize, palette and sheet reference");
+    const bushCrop = decodePng(readFileSync(assetsPath(dir, "incoming/foliage/foliage_test_bush.png")));
+    check(bushCrop.width === 90 && bushCrop.height === 110 && getPixel(bushCrop, 0, 0).join(",") === "220,90,60,255", "extract keeps the source-resolution crop");
+    const exDup = extractSheetItems(dir, "test_island", ["foliage_test_bush"]);
+    check(!exDup.ok && exDup.problems.some((p) => p.includes("already exists")), "extract does not overwrite incoming files by default");
+    check(loadManifest(dir).assets.foliage_test_bush === undefined, "extracted crops are not processed until approved");
+    const apBush = approveFiles(dir, ["foliage_test_bush.png"]);
+    check(apBush.moved.length === 1, "approve moves the extracted crop to approved/");
+    const procBush = processApproved(dir);
+    const bushEntry = loadManifest(dir).assets.foliage_test_bush;
+    check(procBush.audit.processed.includes("foliage_test_bush") && bushEntry.pixelSize.join("x") === "24x24" && bushEntry.paletteColors === 32, "approved sheet crop is processed to its target size with palette 32");
+    const mapBush = readFileSync(join(dir, "src/client/PixelWorldAssets.luau"), "utf8");
+    check(/foliage_test_bush = \{ image = nil, category = "foliage", width = 24, height = 24 \}/.test(mapBush), "Luau map lists unlinked soft sprite with nil image (placeholder fallback)");
+    const draft = writeDraftSheetMap(dir, "draft_map", "reference/test_sheet.png", detected);
+    check(existsSync(draft.file) && draft.map.items.length === 2 && draft.map.items[0].crop.join(",") === "10,10,90,110", "draft sheet map is written from detected crops");
   } catch (err) {
     failures.push("Exception: " + (err && err.stack ? err.stack : err));
     console.log("  FAIL - Exception:", err);
@@ -391,6 +641,15 @@ switch (command) {
   case "status":
     cmdStatus();
     break;
+  case "preview":
+    cmdPreview(args);
+    break;
+  case "extract":
+    cmdExtract(args);
+    break;
+  case "detect-sheet":
+    cmdDetectSheet(args);
+    break;
   case "self-test":
     cmdSelfTest();
     break;
@@ -406,6 +665,9 @@ switch (command) {
     console.log("  link <id> rbxassetid://<ID>        record an uploaded Roblox image ID for an asset");
     console.log("  unlink <id>                        remove a linked ID (placeholder is used again)");
     console.log("  status                             show incoming, approved, processed assets and links");
+    console.log("  preview <map-id>                   cut a sheet map into previews (contact sheet + 32/48/64 color comparison)");
+    console.log("  extract <map-id> [item...]        cut sheet items into assets/incoming/ (waits for your approval)");
+    console.log("  detect-sheet <png> [map-id]        find crops on a sheet from its alpha channel, write a draft sheet map");
     console.log("  self-test                          run the pipeline end-to-end in a temp folder");
     console.log("");
     console.log("Read assets/README.md for naming rules and step-by-step instructions.");
