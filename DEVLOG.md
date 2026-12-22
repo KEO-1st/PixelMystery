@@ -4,6 +4,78 @@ Newest entries are at the top. Each entry says what changed, what was tested, th
 
 ---
 
+## 2026-12-22 - Weapon equip/unequip (role concealment) for Killer and Sheriff
+
+**Type:** gameplay feature. Server-authoritative weapon equip/hide with Q control, HUD hint and tests.
+
+### Changed
+
+- `src/shared/Config.luau`: added `Config.EquipCooldown = 0.3` (seconds between equip toggles).
+- `src/shared/Types.luau`: added `Types.RoleWeapon` (Killer -> Knife, Sheriff -> Gun, Innocents none).
+- `src/server/WeaponService.luau`: now owns weapon gameplay state (`owned`, `equipped`, `ammo`,
+  `lastToggle`). Public API added: `weaponForRole`, `equipWeapon`, `unequipWeapon`, `toggleEquip`,
+  `isEquipped`. `hasWeapon` now means ownership (even while hidden). `giveWeapon` resets state, builds and
+  equips the Tool (grip weld kept). Hiding destroys the Tool from character and backpack; re-equipping
+  rebuilds it and keeps ammo. Replicated character attributes `PM_Weapon` and `PM_WeaponEquipped`
+  describe visual state to all clients. Gameplay logic stays separate from the placeholder Tool model
+  (`buildWeapon` wraps `buildKnife`/`buildGun`) for future pixel-art weapon sprites.
+- `src/server/CombatService.luau`: knife and gun attacks now require `WeaponService.isEquipped`.
+  Added `onEquipRequest(player, payload)` and a `Remotes.Equip` handler. The equip remote takes no
+  arguments; extra or invalid payloads, wrong state (not Round), dead players, non-Killer/Sheriff roles
+  and players without the matching owned weapon are ignored. Sends a fresh state snapshot on success.
+- `src/server/Remotes.luau`, `tools/setup-instances.luau`: added the `Equip` RemoteEvent (re-running
+  setup-instances added it to the place).
+- `src/server/RoundService.luau`: state snapshot now includes `weapon` and `equipped` for the player.
+- `src/client/InputController.luau`: Q key sends `Remotes.Equip:FireServer()` only when in Round, alive,
+  and Killer or Sheriff. Mouse/touch attack input is unchanged.
+- `src/client/HudController.luau`: role hint shows equipped/hidden state and the Q control; bottom hint
+  shows `Q TO HIDE` / `Q TO HOLSTER` or `PRESS Q TO EQUIP YOUR KNIFE/GUN`; panel widened to 540 px.
+- `src/tests/RunTest.server.luau`: added automated checks (see Tested). First run failed the existing
+  knife-cooldown check because the new dead-player block added a 0.2 s wait before it (the 0.7 s cooldown
+  expired early); removed that unnecessary wait and the test passed. No existing check was removed.
+- Docs updated: `README.md`, `AGENTS.md`, `PROJECT_STATUS.md`, `TESTING.md`.
+- `PixelMystery.rbxl`: saved after the tests (deployed scripts + `Equip` remote).
+
+### Tested
+
+- `node tools/quick-check.mjs`: `PASS: 38 quick checks passed`.
+- `node tools/deploy.mjs`: all 15 scripts `OK`, `ALL_OK=true`.
+- `PM_Prototype` (3 clients): **`PASS: 164 checks passed`** (`tools/mp-out.txt`). New checks cover:
+  Killer hides/equips Knife, hidden Killer cannot attack, re-equip restores combat, equip spam and
+  invalid payloads ignored, Innocent cannot equip, dead player cannot equip or attack, replicated
+  Tool/attribute visibility state, state reset in PostRound and between rounds (R1/R2/R3), Sheriff
+  holsters/equips Gun and cannot shoot while holstered, promoted Sheriff (R5) gets an equipped Gun;
+  all earlier win-condition, ammo, cooldown and combat checks still pass.
+- `PM_Overlay`: `PASS: overlay test | focused=Player3 | killer=Player1 | sheriff=Player2 | death overlay
+  and Innocents win banner were shown`.
+- Live solo `PM_Visual` Q key test with MCP `user_keyboard_input` on the Client: in `ROUND 18` as
+  Killer, first Q made the Knife disappear from the client-replicated character
+  (`knife=false`, `PM_WeaponEquipped=false`) and showed `Knife hidden. Q equips it.` /
+  `PRESS Q TO EQUIP YOUR KNIFE`; second Q after the cooldown restored the Knife
+  (`knife=true`, `PM_WeaponEquipped=true`) and the `Q TO HIDE` hints. PASS.
+- Live logs after the Q test: Client `scriptErrors=0 -> NO_SCRIPT_ERRORS`; Server
+  `scriptErrors=0 -> NO_SCRIPT_ERRORS` (Studio plugin noise ignored).
+
+### Decisions
+
+- Weapons are still auto-equipped at round start; Q toggles from there. This keeps earlier combat
+  behaviour and tests intact and gives the Killer/Sheriff the choice to hide immediately.
+- Hidden weapon = Tool destroyed from character and backpack + attribute false. The player still owns
+  the weapon (`hasWeapon` true) but `isEquipped` is false. Hiding never changes the role.
+- Server validates every equip request: Round state, alive, real role from `RoleService`, owned weapon,
+  no payload, 0.3 s cooldown. Clients only send a toggle request.
+- Visual layer for other players uses replicated character attributes and Tool replication, without
+  coupling gameplay to the placeholder Knife/Gun model.
+
+### Open issues / next
+
+- Placeholder art only; weapon sprites/skins are not built yet.
+- Live Q test was solo Killer (`PM_Visual`); live Sheriff Q and two-account testing are still manual
+  / not done.
+- Real two-account Roblox login/join flow is still not verified.
+
+---
+
 ## 2026-12-22 - GitHub repository, documentation, reliable saving and test workflow
 
 **Type:** workflow / repository setup. No gameplay changes.

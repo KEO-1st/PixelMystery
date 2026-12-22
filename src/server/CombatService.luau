@@ -45,7 +45,8 @@ end
 
 local function handleKnife(player, character, root, direction)
 	local settings = Config.Weapons.Knife
-	if not WeaponService.hasWeapon(player, "Knife") then
+	-- A hidden Knife cannot be used, even though the Killer still owns it.
+	if not WeaponService.isEquipped(player, "Knife") then
 		return
 	end
 	if not checkCooldown(player, settings.Cooldown) then
@@ -118,7 +119,8 @@ end
 
 local function handleGun(player, character, root, direction)
 	local settings = Config.Weapons.Gun
-	if not WeaponService.hasWeapon(player, "Gun") then
+	-- A holstered Gun cannot be used, even though the Sheriff still owns it.
+	if not WeaponService.isEquipped(player, "Gun") then
 		return
 	end
 	if not checkCooldown(player, settings.Cooldown) then
@@ -206,6 +208,41 @@ function CombatService.onAttackRequest(player, aimPoint)
 	end
 end
 
+-- Entry point for the Equip RemoteEvent (and for tests). The client only asks to
+-- toggle; the server checks the round state, alive state, real role and owned weapon.
+-- The request takes no arguments. Any payload is treated as an invalid request.
+function CombatService.onEquipRequest(player, payload)
+	if payload ~= nil then
+		return
+	end
+	if not player or not player.Parent then
+		return
+	end
+	if RoundService.getState() ~= Types.State.Round then
+		return
+	end
+	if not RoundService.isAlive(player) then
+		return
+	end
+	local role = RoleService.getRole(player)
+	local weaponName = WeaponService.weaponForRole(role)
+	if not weaponName then
+		return
+	end
+	if not WeaponService.hasWeapon(player, weaponName) then
+		return
+	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.Health <= 0 then
+		return
+	end
+	local result = WeaponService.toggleEquip(player)
+	if result ~= nil then
+		RoundService.sendState(player)
+	end
+end
+
 function CombatService.bindCharacter(player, character)
 	if boundCharacters[character] then
 		return
@@ -240,6 +277,12 @@ end
 function CombatService.init()
 	Remotes.Attack.OnServerEvent:Connect(function(player, aimPoint)
 		CombatService.onAttackRequest(player, aimPoint)
+	end)
+	Remotes.Equip.OnServerEvent:Connect(function(player, ...)
+		-- Reject extra arguments: the equip request must be only a toggle.
+		local args = table.pack(...)
+		local payload = (args.n == 1 and args[1]) or (args.n > 1 and "invalid") or nil
+		CombatService.onEquipRequest(player, payload)
 	end)
 end
 

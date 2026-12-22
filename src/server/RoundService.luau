@@ -80,9 +80,15 @@ end
 local function buildSnapshot(player)
 	local role = nil
 	local participating = false
+	local weapon = nil
+	local weaponEquipped = false
 	if state == Types.State.Round and roundPlayers[player] then
 		role = RoleService.getRole(player)
 		participating = role ~= nil
+		weapon = WeaponService.weaponForRole(role)
+		if weapon then
+			weaponEquipped = WeaponService.isEquipped(player, weapon)
+		end
 	end
 	return {
 		state = state,
@@ -94,6 +100,8 @@ local function buildSnapshot(player)
 		role = role,
 		participating = participating,
 		alive = alive[player] == true,
+		weapon = weapon,
+		equipped = weaponEquipped,
 		ammo = (role == Types.Role.Sheriff) and WeaponService.getAmmo(player) or nil,
 		result = (state == Types.State.PostRound) and result or nil,
 	}

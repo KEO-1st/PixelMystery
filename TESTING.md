@@ -68,21 +68,27 @@ node tools/luau.mjs tools/run-multiplayer-test.luau Edit 380 > tools/mp-out.txt 
 tail -c 1200 tools/mp-out.txt
 ```
 
-Expected: **`PASS: 116 checks passed`** (the number grows if checks are added; never remove checks to
+Expected: **`PASS: 164 checks passed`** (the number grows if checks are added; never remove checks to
 make it pass). Takes 3-5 minutes; the harness has a 320 s timeout.
 
 What it covers, in order:
 
 - Intermission: 3 players in lobby, no roles, no weapons.
-- R1 Killer route: spawn, Knife/Gun given, Innocent attack ignored, knife kill, knife cooldown,
-  Killer kills Sheriff -> KILLER WINS banner hold, return to lobby, roles cleared, old body removed.
-- R2 Innocents route: miss shot uses a bullet, gun cooldown, Innocent ignored, Sheriff shoots Killer ->
-  INNOCENTS WIN, return to lobby.
-- R3 timeout: round timer runs out -> Innocents win, reason "Time ran out".
+- Intermission: equip requests are ignored.
+- R1 Killer route: spawn, Knife/Gun given, Killer hides the Knife (Tool removed, replicated attribute
+  false, role unchanged), hidden Killer cannot attack, re-equip restores combat, equip spam and invalid
+  payloads are ignored, Innocent cannot equip, Innocent attack ignored, knife kill, dead player cannot
+  equip or attack, knife cooldown, Killer kills Sheriff -> KILLER WINS banner hold, return to lobby,
+  roles and weapon state cleared, equip requests ignored in PostRound, old body removed.
+- R2 Innocents route: weapons reset and equipped at round start, Sheriff holsters the Gun (Tool
+  removed, attribute false, role unchanged), holstered Sheriff cannot shoot (ammo unchanged),
+  re-equip restores shooting, miss shot uses a bullet, gun cooldown, Innocent ignored, Sheriff shoots
+  Killer -> INNOCENTS WIN, return to lobby.
+- R3 timeout: round timer runs out -> Innocents win, reason "Time ran out", weapon state cleared.
 - R4 visual round: focused client is the Innocent, dies first (round continues), then Sheriff kills
   Killer -> Innocents win; result hold for the watcher.
-- R5 Sheriff leaves mid-round: living Innocent promoted to Sheriff with full-ammo Gun, round continues,
-  promoted Sheriff shoots Killer -> Innocents win.
+- R5 Sheriff leaves mid-round: living Innocent promoted to Sheriff with full-ammo equipped Gun, round
+  continues, promoted Sheriff shoots Killer -> Innocents win.
 - R6 Killer leaves mid-round (2 players): Innocents win, reason counts the Killer as eliminated.
 - Server log has no script errors (plugin noise ignored).
 
@@ -148,6 +154,14 @@ shows `2 / 2`.
 
 `node tools/luau.mjs tools/run-play-visual.luau Edit 300` starts a solo round as Killer (MinPlayers 1,
 3 s intermission) to inspect the arena, HUD and first-person view quickly.
+
+Live Q check (solo Killer): wait for `ROUND n` in the HUD with about 1:40 left, read the Client HUD
+(`node tools/luau.mjs tools/client-read.luau Client 25`), send Q with `user_keyboard_input`
+(`key_code: "Q"`, `datamodel_type: "Client"`), then read again. Expected: Knife disappears from the
+character (replicated to the client) and HUD shows `Knife hidden. Q equips it.` and
+`PRESS Q TO EQUIP YOUR KNIFE`; a second Q after the 0.3 s cooldown restores the Knife and the
+`Q TO HIDE` hints. The Server DataModel is not focused during Play, so `execute_luau` on Server can
+wait up to 30 s; use the Client HUD or wait for a fresh round when timing the test.
 
 ### 5d. Grip check
 

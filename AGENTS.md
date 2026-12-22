@@ -29,8 +29,11 @@ Read this file first. Then follow the start-of-task checklist.
   but all artwork and maps must be **original**.
 - Characters: anime/pixel-art characters. Skins: modular character skins and independent weapon skins.
 - Roles: **Killer**, **Sheriff**, **Innocents** social-deduction gameplay.
-- Killer and Sheriff **must be able to equip and unequip their weapons to conceal their roles**.
-  Hiding a weapon must **not** change the real role. (Current code: **not implemented**; see PROJECT_STATUS.md.)
+- Killer and Sheriff **can equip and unequip their weapons to conceal their roles** (Q key).
+  Hiding a weapon must **not** change the real role. Current code: implemented in `WeaponService.luau`
+  (server owns `owned`/`equipped` state, `Equip` remote validated in `CombatService.onEquipRequest`).
+  Combat checks `WeaponService.isEquipped`, not `hasWeapon`. Hidden weapons are destroyed as Tools
+  and marked by the `PM_WeaponEquipped` character attribute for all clients.
 - A working playable game comes first. Cosmetics and monetization come later.
 - Development must stay **$0**. No paid APIs, no paid tooling, no subscriptions.
 - Server-authoritative gameplay: the server alone decides roles, weapons, damage, cooldowns and wins.
@@ -49,6 +52,9 @@ Read this file first. Then follow the start-of-task checklist.
 - New scripts must be added to the manifest in `tools/deploy.mjs` (the quick check enforces this).
 - Test hooks live only in `src/tests/RunTest.server.luau` and must do nothing in normal play.
   Test-only role patches replace `RoleService.assign` inside the test harness only.
+- Weapon gameplay state (owned, equipped/hidden, ammo) stays in `WeaponService` and is separate from
+  the placeholder Tool model (`buildKnife`/`buildGun`/`buildWeapon`). Keep that separation for the
+  future modular pixel-art character and weapon sprites. Do not put gameplay checks in the visual model.
 - Known Studio noise errors to ignore: `Failed to load plugin ... Assistant_...`, `Assistant plugin version`, `ContentId`.
 
 ## 5. Testing (tiers)

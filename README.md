@@ -16,8 +16,9 @@ The game is server-authoritative. A working playable round comes before cosmetic
   (Reference: top-down anime pixel-art perspective, soft pillar-lit scenery, crisp pixel characters.)
 - Characters are anime/pixel-art characters with **modular character skins** and **independent weapon skins**.
 - Killer, Sheriff and Innocents social-deduction gameplay.
-- Killer and Sheriff **must be able to equip and unequip their weapons to conceal their roles**.
-  Their actual roles must stay the same when a weapon is hidden. (Status: planned, NOT implemented yet.)
+- Killer and Sheriff **can equip and unequip their weapons to conceal their roles**.
+  Their actual roles stay the same when a weapon is hidden. (Status: implemented, server-authoritative;
+  see `WeaponService.luau` and the Q control below.)
 - Playable game first. Cosmetics and monetization come later.
 - Development must stay **$0**. No paid APIs, no paid services, no subscriptions.
 - No new gameplay features or map changes unless the user asks for them.
@@ -42,11 +43,17 @@ Rules:
 - Roles, weapons, damage, cooldowns and win conditions are decided only on the server.
 - Killer: Knife, cooldown 0.7 s, range 7, 100 damage, frontal arc. Walls block the hit.
 - Sheriff: Gun, cooldown 1.0 s, range 250, 100 damage, 3 bullets, raycast hit.
-- Innocents cannot attack.
+- Innocents cannot attack and never receive a weapon.
+- Killer and Sheriff start each round with their weapon equipped. Press **Q** to unequip/holster it
+  and press **Q** again to equip it. A hidden weapon is removed from the character and backpack, so
+  other players do not see it. A hidden weapon cannot attack. Hiding a weapon does **not** change the
+  real role. Equip requests are server-checked (round state, alive, real role, owned weapon) and have
+  a short cooldown (`Config.EquipCooldown`) against spam.
 - Players that join mid-round wait in the lobby as spectators and play the next round.
 - Dead players see an overview camera and stay as spectators.
 
-Controls: click (or tap) to attack while alive as Killer or Sheriff. No jump (jump is disabled).
+Controls: click (or tap) to attack while alive as Killer or Sheriff with the weapon equipped.
+Press Q to equip or unequip (hide) your weapon. No jump (jump is disabled).
 
 ## Architecture
 
@@ -59,7 +66,9 @@ src/
     Remotes.luau           RemoteEvent references in ReplicatedStorage.PM_Remotes
     CharacterService.luau  character spawn, teleport, WalkSpeed, jump disabled
     RoleService.luau       random role assignment and role lookup
-    WeaponService.luau     builds Knife/Gun Tool placeholders, equip, grip weld, ammo, removal
+    WeaponService.luau     owns weapon state (owned, equipped/hidden, ammo), builds Knife/Gun
+                           Tool placeholders, grip weld, removal; gameplay state is separate
+                           from the visual Tool model (for future pixel-art weapon sprites)
     CombatService.luau     attack validation, knife arc + LOS, gun raycast, damage, death
     RoundService.luau      Intermission -> Round -> PostRound state machine, win checks,
                            leave handling, mid-round join handling
@@ -83,7 +92,7 @@ PixelMystery.rbxl          saved Roblox Studio place (backup / play copy)
 ```
 ReplicatedStorage
   PM_Shared            (Folder)  Config, Types
-  PM_Remotes           (Folder)  StateUpdate, RequestState, Notify, Attack, CombatFeedback
+  PM_Remotes           (Folder)  StateUpdate, RequestState, Notify, Attack, Equip, CombatFeedback
 ServerScriptService
   PM_Server            (Folder)  Remotes, CharacterService, RoleService, WeaponService,
                                  CombatService, RoundService, ServerMain (Script)
@@ -99,11 +108,17 @@ Workspace
 
 | Remote | Direction | Purpose |
 |---|---|---|
-| `StateUpdate` | Server -> client | personal snapshot: state, time, round, role, alive, ammo, result |
+| `StateUpdate` | Server -> client | personal snapshot: state, time, round, role, alive, weapon, equipped, ammo, result |
 | `RequestState` | Client -> server | ask for a snapshot on join |
 | `Notify` | Server -> client | short HUD toast message |
-| `Attack` | Client -> server | aim point on the player's plane; server validates everything |
+| `Attack` | Client -> server | aim point on the player's plane; server validates everything (weapon must be equipped) |
+| `Equip` | Client -> server | toggle equip/unequip of the player's own weapon; no arguments; server validates everything |
 | `CombatFeedback` | Server -> all | visual effect events: `KnifeSwing`, `KnifeHit`, `GunShot` |
+
+Replicated weapon visibility for every client uses character attributes on the player's character:
+`PM_Weapon` (weapon name or nil) and `PM_WeaponEquipped` (boolean). When a weapon is hidden, the
+Tool is destroyed and the attribute becomes `false`. Future pixel-art character/weapon sprite code
+can read these attributes without changing the gameplay rules.
 
 Test-only: a string payload `"PM_FOCUS"` on `Attack` is ignored by `CombatService`
 and read by `RunTest` to identify the watched client.

@@ -1,4 +1,4 @@
--- InputController: turns mouse clicks and screen taps into attack requests.
+-- InputController: turns mouse clicks, screen taps and the Q key into requests.
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Types = require(ReplicatedStorage:WaitForChild("PM_Shared"):WaitForChild("Types"))
@@ -8,6 +8,18 @@ local InputController = {}
 
 local Remotes = nil
 local getSnapshot = nil
+
+local function tryToggleEquip()
+	local snapshot = getSnapshot and getSnapshot()
+	if not snapshot or snapshot.state ~= Types.State.Round or not snapshot.alive then
+		return
+	end
+	if snapshot.role ~= Types.Role.Killer and snapshot.role ~= Types.Role.Sheriff then
+		return
+	end
+	-- The server checks the real role, owned weapon, round state and cooldown.
+	Remotes.Equip:FireServer()
+end
 
 local function tryAttack(screenPosition)
 	local snapshot = getSnapshot and getSnapshot()
@@ -31,7 +43,9 @@ function InputController.init(remotes, snapshotGetter)
 		if gameProcessed then
 			return
 		end
-		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		if input.KeyCode == Enum.KeyCode.Q then
+			tryToggleEquip()
+		elseif input.UserInputType == Enum.UserInputType.MouseButton1 then
 			tryAttack(UserInputService:GetMouseLocation())
 		elseif input.UserInputType == Enum.UserInputType.Touch then
 			tryAttack(input.Position)

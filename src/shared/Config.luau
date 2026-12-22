@@ -13,6 +13,9 @@ Config.WalkSpeed = 18
 -- Time (seconds) before a dead body is removed from the arena.
 Config.DeathFadeTime = 1.5
 
+-- Minimum time (seconds) between equip/unequip toggles for one player.
+Config.EquipCooldown = 0.3
+
 -- Weapons. The server owns all damage, range and cooldown checks.
 Config.Weapons = {
 	Knife = {

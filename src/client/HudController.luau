@@ -233,7 +233,7 @@ local function buildInterface()
 		Name = "AttackHint",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -18),
-		Size = UDim2.fromOffset(430, 38),
+		Size = UDim2.fromOffset(540, 38),
 		BackgroundColor3 = COLORS.Panel,
 		BackgroundTransparency = 0.25,
 		BorderSizePixel = 0,
@@ -426,15 +426,21 @@ function HudController.update(snapshot)
 	-- Role card --------------------------------------------------------------
 	if state == Types.State.Round and snapshot.role then
 		local role = snapshot.role
+		local equipped = snapshot.equipped ~= false
 		if role == Types.Role.Killer then
 			roleLabel.Text = "KILLER"
 			roleLabel.TextColor3 = COLORS.Killer
-			roleHint.Text = snapshot.alive and "Knife equipped. Eliminate everyone." or "You were eliminated."
+			roleHint.Text = snapshot.alive
+					and (equipped and "Knife equipped. Q hides it. Eliminate everyone."
+						or "Knife hidden. Q equips it.")
+				or "You were eliminated."
 		elseif role == Types.Role.Sheriff then
 			roleLabel.Text = "SHERIFF"
 			roleLabel.TextColor3 = COLORS.Sheriff
 			roleHint.Text = snapshot.alive
-					and string.format("Gun equipped. Ammo: %d", snapshot.ammo or 0)
+					and (equipped
+						and string.format("Gun equipped (Ammo: %d). Q holsters it.", snapshot.ammo or 0)
+						or "Gun holstered. Q equips it.")
 				or "You were eliminated."
 		else
 			roleLabel.Text = "INNOCENT"
@@ -462,10 +468,19 @@ function HudController.update(snapshot)
 		and (snapshot.role == Types.Role.Killer or snapshot.role == Types.Role.Sheriff)
 	if armed then
 		local verb = UserInputService.PreferredInput == Enum.PreferredInput.Touch and "TAP" or "CLICK"
+		local equipped = snapshot.equipped ~= false
 		if snapshot.role == Types.Role.Killer then
-			statusLabel.Text = verb .. " TO STAB WITH YOUR KNIFE"
+			if equipped then
+				statusLabel.Text = verb .. " TO STAB WITH YOUR KNIFE  -  Q TO HIDE"
+			else
+				statusLabel.Text = "PRESS Q TO EQUIP YOUR KNIFE"
+			end
 		else
-			statusLabel.Text = verb .. " TO SHOOT  -  AMMO " .. tostring(snapshot.ammo or 0)
+			if equipped then
+				statusLabel.Text = verb .. " TO SHOOT  -  AMMO " .. tostring(snapshot.ammo or 0) .. "  -  Q TO HOLSTER"
+			else
+				statusLabel.Text = "PRESS Q TO EQUIP YOUR GUN"
+			end
 		end
 		statusPanel.Visible = true
 	else

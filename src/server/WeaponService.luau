@@ -1,9 +1,37 @@
--- WeaponService: builds placeholder weapon tools and tracks sheriff ammo.
+-- WeaponService: owns weapon gameplay state (who owns which weapon, equipped or hidden,
+-- sheriff ammo) and builds the placeholder Tool models that show the weapon in the world.
+-- Gameplay state is separate from the visual model, so the placeholder Roblox weapon
+-- tools can be replaced by pixel-art weapon sprites later without changing the rules.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("PM_Shared"):WaitForChild("Config"))
+local Types = require(ReplicatedStorage:WaitForChild("PM_Shared"):WaitForChild("Types"))
 
 local WeaponService = {}
+local owned = {} -- [Player] = "Knife" | "Gun" while the player owns the weapon this round
+local equipped = {} -- [Player] = true while the owned weapon is visible and usable
 local ammo = {} -- [Player] = bullets left
+local lastToggle = {} -- [Player] = os.clock() of the last accepted equip/unequip
+
+-- Replicated character attributes that describe the visual weapon state to every client.
+-- Future pixel-art sprite layers can read these without touching gameplay code.
+WeaponService.ATTR_WEAPON = "PM_Weapon"
+WeaponService.ATTR_EQUIPPED = "PM_WeaponEquipped"
+
+local function setCharacterVisual(character, weaponName, isEquipped)
+	if not character then
+		return
+	end
+	character:SetAttribute(WeaponService.ATTR_WEAPON, weaponName)
+	character:SetAttribute(WeaponService.ATTR_EQUIPPED, isEquipped)
+end
+
+local function clearCharacterVisual(character)
+	if not character then
+		return
+	end
+	character:SetAttribute(WeaponService.ATTR_WEAPON, nil)
+	character:SetAttribute(WeaponService.ATTR_EQUIPPED, nil)
+end
 
 local function makePart(props)
 	local part = Instance.new("Part")
@@ -115,59 +143,14 @@ local function ensureGrip(tool, character)
 	weld.Parent = hand
 end
 
--- Gives a fresh weapon tool to the player and equips it.
-function WeaponService.giveWeapon(player, weaponName)
-	local character = player.Character
-	if not character then
-		return nil
-	end
-	local backpack = player:FindFirstChildOfClass("Backpack")
-	if not backpack then
-		backpack = player:WaitForChild("Backpack", 5)
-	end
-	if not backpack then
-		return nil
-	end
-
-	local tool
-	if weaponName == "Knife" then
-		tool = buildKnife()
-	elseif weaponName == "Gun" then
-		tool = buildGun()
-		ammo[player] = Config.Weapons.Gun.Ammo
-	else
-		return nil
-	end
-
-	tool.Parent = backpack
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	if humanoid and humanoid.Health > 0 then
-		pcall(function()
-			humanoid:EquipTool(tool)
-		end)
-	end
-	ensureGrip(tool, character)
-	return tool
+-- Returns the weapon name for a role, or nil for roles without a weapon (Innocents).
+function WeaponService.weaponForRole(role)
+	return Types.RoleWeapon[role]
 end
 
-function WeaponService.hasWeapon(player, weaponName)
-	local character = player.Character
-	if not character then
-		return false
-	end
-	local containers = { character, player:FindFirstChildOfClass("Backpack") }
-	for _, container in ipairs(containers) do
-		if container then
-			local tool = container:FindFirstChild(weaponName)
-			if tool and tool:IsA("Tool") then
-				return true
-			end
-		end
-	end
-	return false
-end
-
-function WeaponService.removeAllWeapons(player)
+-- Destroys every Tool the player holds or carries. Used when a weapon is hidden,
+-- removed on death or reset between rounds.
+local function clearTools(player)
 	local character = player.Character
 	if character then
 		for _, child in ipairs(character:GetChildren()) do
@@ -184,7 +167,172 @@ function WeaponService.removeAllWeapons(player)
 			end
 		end
 	end
+end
+
+-- Builds the placeholder model for a weapon. Replace this function (or the builders)
+-- when real pixel-art weapon models/sprites are added.
+local function buildWeapon(weaponName)
+	if weaponName == "Knife" then
+		return buildKnife()
+	elseif weaponName == "Gun" then
+		return buildGun()
+	end
+	return nil
+end
+
+-- Creates the visible Tool and puts it in the player's hand with the server-side grip.
+local function createEquippedTool(player, weaponName)
+	local character = player.Character
+	if not character then
+		return nil
+	end
+	local backpack = player:FindFirstChildOfClass("Backpack")
+	if not backpack then
+		backpack = player:WaitForChild("Backpack", 5)
+	end
+	if not backpack then
+		return nil
+	end
+	local tool = buildWeapon(weaponName)
+	if not tool then
+		return nil
+	end
+	tool.Parent = backpack
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if humanoid and humanoid.Health > 0 then
+		pcall(function()
+			humanoid:EquipTool(tool)
+		end)
+	end
+	if tool.Parent ~= character then
+		-- Some clients/bots do not move the tool on their own. Attach it on the server
+		-- so every other player still sees the weapon in the hand.
+		tool.Parent = character
+	end
+	ensureGrip(tool, character)
+	return tool
+end
+
+-- Gives a fresh weapon tool to the player and equips it. Resets ammo and equip state.
+function WeaponService.giveWeapon(player, weaponName)
+	local character = player.Character
+	if not character then
+		return nil
+	end
+	if weaponName ~= "Knife" and weaponName ~= "Gun" then
+		return nil
+	end
+
+	clearTools(player)
+	owned[player] = weaponName
+	equipped[player] = false
+	lastToggle[player] = nil
+	if weaponName == "Gun" then
+		ammo[player] = Config.Weapons.Gun.Ammo
+	else
+		ammo[player] = nil
+	end
+
+	local tool = createEquippedTool(player, weaponName)
+	if not tool then
+		owned[player] = nil
+		ammo[player] = nil
+		return nil
+	end
+	equipped[player] = true
+	setCharacterVisual(character, weaponName, true)
+	return tool
+end
+
+-- Shows (or re-creates) the player's owned weapon. Keeps the current ammo.
+function WeaponService.equipWeapon(player)
+	local weaponName = owned[player]
+	if not weaponName then
+		return nil
+	end
+	local character = player.Character
+	if not character then
+		return nil
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.Health <= 0 then
+		return nil
+	end
+	clearTools(player)
+	local tool = createEquippedTool(player, weaponName)
+	if not tool then
+		return nil
+	end
+	equipped[player] = true
+	setCharacterVisual(character, weaponName, true)
+	return true
+end
+
+-- Hides the player's weapon: the Tool is removed from the character and backpack,
+-- so other clients do not see it. Ownership, role and ammo stay the same.
+function WeaponService.unequipWeapon(player)
+	local weaponName = owned[player]
+	if not weaponName then
+		return nil
+	end
+	clearTools(player)
+	equipped[player] = false
+	setCharacterVisual(player.Character, weaponName, false)
+	return true
+end
+
+-- Server-side equip/unequip toggle with a cooldown to block spam.
+-- Returns true when the weapon is now equipped, false when it is now hidden,
+-- or nil when the toggle is rejected (no weapon, cooldown, dead character).
+function WeaponService.toggleEquip(player)
+	local weaponName = owned[player]
+	if not weaponName then
+		return nil
+	end
+	local now = os.clock()
+	local last = lastToggle[player]
+	if last and now - last < Config.EquipCooldown then
+		return nil
+	end
+	lastToggle[player] = now
+	if equipped[player] then
+		if WeaponService.unequipWeapon(player) then
+			return false
+		end
+		return nil
+	end
+	if WeaponService.equipWeapon(player) then
+		return true
+	end
+	return nil
+end
+
+-- True when the player owns the weapon this round (even while it is hidden).
+function WeaponService.hasWeapon(player, weaponName)
+	if weaponName == nil then
+		return owned[player] ~= nil
+	end
+	return owned[player] == weaponName
+end
+
+-- True when the player owns the weapon and it is currently equipped and usable.
+function WeaponService.isEquipped(player, weaponName)
+	if owned[player] == nil or equipped[player] ~= true then
+		return false
+	end
+	if weaponName ~= nil and owned[player] ~= weaponName then
+		return false
+	end
+	return true
+end
+
+function WeaponService.removeAllWeapons(player)
+	clearTools(player)
+	clearCharacterVisual(player.Character)
+	owned[player] = nil
+	equipped[player] = false
 	ammo[player] = nil
+	lastToggle[player] = nil
 end
 
 function WeaponService.getAmmo(player)
@@ -202,7 +350,7 @@ function WeaponService.consumeAmmo(player)
 end
 
 function WeaponService.clearPlayer(player)
-	ammo[player] = nil
+	WeaponService.removeAllWeapons(player)
 end
 
 return WeaponService

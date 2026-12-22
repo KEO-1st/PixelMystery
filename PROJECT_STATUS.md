@@ -6,7 +6,8 @@ Last updated: 2026-12-22
 
 - **Playable prototype**: one full round loop works with 2-3 players in Studio multiplayer tests.
 - **Repository**: private GitHub repository `KEO-1st/PixelMystery`, branch `main`.
-- **Last verified test run**: 2026-12-21/22 verification pass, see DEVLOG.md.
+- **Last verified test run**: 2026-12-22 weapon equip/unequip pass: `PM_Prototype` 164 checks,
+  `PM_Overlay` PASS, live Q key test PASS. See DEVLOG.md.
 - **Art**: placeholder. **Sounds**: none. **New animations**: none yet.
 
 ## Completed and verified features
@@ -19,6 +20,12 @@ Gameplay (server-authoritative):
 - [x] Killer weapon: Knife (cooldown 0.7 s, range 7, 100 damage, frontal arc, walls block).
 - [x] Sheriff weapon: Gun (cooldown 1.0 s, range 250, 100 damage, 3 bullets, raycast).
 - [x] Innocents cannot attack (server ignores their requests).
+- [x] Weapon equip/unequip role concealment for Killer and Sheriff: Q toggles the weapon, hidden
+      weapon is removed from the character/backpack and replicated attribute `PM_WeaponEquipped`
+      becomes false, hidden weapon cannot attack, real role never changes. Server-authoritative
+      (owned/equipped state in `WeaponService`, `Equip` remote validated in `CombatService`,
+      0.3 s cooldown against spam). Weapon state resets each round, on death, on leave and on role
+      change. HUD shows the Q hint and equipped/hidden state.
 - [x] Server-side grip weld so slow clients and clientless test bots keep the weapon in hand.
 - [x] Death: weapons removed, toast to all, body removed after fade, overview camera for dead players.
 - [x] Win conditions: Killer eliminated -> Innocents win; all others eliminated -> Killer wins;
@@ -41,7 +48,12 @@ Client:
 
 Testing and tooling:
 
-- [x] Automated 3-client test `PM_Prototype`: **116 checks passed** (`tools/mp-out.txt` from the last run).
+- [x] Automated 3-client test `PM_Prototype`: **164 checks passed** (`tools/mp-out.txt` from the last run).
+      Covers Killer knife equip/unequip, Sheriff gun equip/holster, hidden weapon cannot attack,
+      re-equip restores combat, Innocents cannot equip, replicated visibility state, dead players,
+      round reset, equip spam/invalid payloads, plus all earlier win/ammo/cooldown/combat checks.
+- [x] Live real Q key press tested in a solo Killer round (`PM_Visual`): Knife hidden and restored,
+      replicated Tool/attribute and HUD hints updated correctly.
 - [x] Live real mouse input tested for the Killer (knife click kill) and the Sheriff
       (gun miss click, gun hit click), with screenshots captured.
 - [x] Live mid-round join tested with a server-created bot (spectator in round 2, Sheriff in round 3).
@@ -51,10 +63,9 @@ Testing and tooling:
 
 ## NOT implemented (do not claim otherwise)
 
-- [ ] **Weapon equip/unequip role concealment for Killer and Sheriff.** No code exists for this yet.
-      Weapons are auto-equipped at round start and cannot be hidden. If added, the role must not change
-      when a weapon is hidden.
-- [ ] Modular character skins and independent weapon skins.
+- [ ] Modular character skins and independent weapon skins. Weapon visibility uses replicated
+      character attributes (`PM_Weapon`, `PM_WeaponEquipped`) so pixel-art sprite layers can replace
+      the placeholder Tools later, but those sprites do not exist yet.
 - [ ] Final pixel-art characters, tiles, map art and the Alabaster Dawn-style visual pass.
 - [ ] Sounds and new animations.
 - [ ] Cosmetics, shop, crates, monetization (intentionally deferred).
@@ -83,16 +94,13 @@ Testing and tooling:
 
 ## Prioritized next tasks (suggested)
 
-1. **Weapon concealment / unequip toggle** for Killer and Sheriff that keeps the real role unchanged
-   (server-authoritative state, HUD still private). Add automated checks in `PM_Prototype` and a live
-   input test. This is a design requirement that is still missing.
-2. **Real two-account join test** (Studio Team Test with two logged-in accounts, or published private
+1. **Real two-account join test** (Studio Team Test with two logged-in accounts, or published private
    test place) to verify the real Roblox login/join flow and the player list.
-3. **Art direction pass**: original anime pixel-art characters and Alabaster Dawn-style perspective
+2. **Art direction pass**: original anime pixel-art characters and Alabaster Dawn-style perspective
    and lighting, then modular skins.
-4. **Weapon skins** as independent cosmetic layers.
-5. **Sounds** and attack/death animations.
-6. **Map design** (rooms, corridors, spawn points) after the art style is fixed.
+3. **Weapon skins** as independent cosmetic layers (read `PM_Weapon`/`PM_WeaponEquipped`).
+4. **Sounds** and attack/death animations.
+5. **Map design** (rooms, corridors, spawn points) after the art style is fixed.
 
 ## How to continue (quick reference)
 

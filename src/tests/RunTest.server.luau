@@ -371,6 +371,10 @@ local function teleport(player, x, z)
 	task.wait(0.2)
 end
 
+local function waitEquipCooldown()
+	task.wait(Config.EquipCooldown + 0.05)
+end
+
 local function assertInLobby(players, label)
 	for _, player in ipairs(players) do
 		local character = player.Character
@@ -442,6 +446,13 @@ local function runTest()
 	check(RoundService.getState() == Types.State.Intermission, "players start in the Intermission state")
 	check(RoundService.getAliveCount() == 0, "nobody is alive in Intermission")
 	assertInLobby(everyone, "Intermission")
+	CombatService.onEquipRequest(everyone[1], nil)
+	check(
+		countTools(everyone[1]) == 0
+			and not WeaponService.hasWeapon(everyone[1], "Knife")
+			and not WeaponService.hasWeapon(everyone[1], "Gun"),
+		"Intermission: equip requests are ignored"
+	)
 
 	-- ================= ROUND 1: killer route =================
 	local roles = waitForRoundStart(1, "R1", EXPECT_FULL)
@@ -462,6 +473,71 @@ local function runTest()
 
 	local innocentRound1Character = innocent.Character
 
+	-- ===== Weapon equip / unequip (role concealment) checks =====
+	check(WeaponService.isEquipped(killer, "Knife"), "R1: Killer starts with the Knife equipped")
+	check(not WeaponService.isEquipped(sheriff, "Knife"), "R1: Sheriff does not own the Knife")
+	check(WeaponService.hasWeapon(killer, "Knife"), "R1: Killer owns the Knife")
+	check(killer.Character:FindFirstChild("Knife") ~= nil, "R1: equipped Knife is in the Killer character (visible to all clients)")
+	check(
+		killer.Character:GetAttribute(WeaponService.ATTR_EQUIPPED) == true,
+		"R1: replicated weapon visibility state is true for the equipped Knife"
+	)
+
+	-- Killer hides the Knife with the equip toggle.
+	CombatService.onEquipRequest(killer, nil)
+	check(WeaponService.hasWeapon(killer, "Knife"), "R1: hidden Killer still owns the Knife")
+	check(not WeaponService.isEquipped(killer, "Knife"), "R1: Killer can unequip the Knife")
+	check(countTools(killer) == 0, "R1: hidden Knife is not in the Killer's hand or backpack")
+	check(killer.Character:FindFirstChild("Knife") == nil, "R1: hidden Knife is removed from the Killer character (hidden from other clients)")
+	check(
+		killer.Character:GetAttribute(WeaponService.ATTR_EQUIPPED) == false,
+		"R1: replicated weapon visibility state is false for the hidden Knife"
+	)
+	check(RoleService.getRole(killer) == Types.Role.Killer, "R1: hiding the Knife does not change the Killer role")
+
+	-- Hidden Killer cannot attack.
+	teleport(innocent, 0, -8)
+	teleport(killer, 0, -5)
+	CombatService.onAttackRequest(killer, getRootPosition(innocent))
+	task.wait(0.3)
+	check(RoundService.isAlive(innocent), "R1: hidden Killer cannot attack with the Knife")
+	check(RoundService.getAliveCount() == 3, "R1: nobody dies from a hidden Killer attack")
+
+	-- Re-equipping restores combat.
+	waitEquipCooldown()
+	CombatService.onEquipRequest(killer, nil)
+	check(WeaponService.isEquipped(killer, "Knife"), "R1: Killer can re-equip the Knife")
+	check(countTools(killer) == 1, "R1: re-equipped Knife is back on the Killer")
+	check(killer.Character:FindFirstChild("Knife") ~= nil, "R1: re-equipped Knife is in the Killer character again")
+	check(
+		killer.Character:GetAttribute(WeaponService.ATTR_EQUIPPED) == true,
+		"R1: replicated weapon visibility state is true after re-equipping the Knife"
+	)
+
+	-- Equip spam and invalid requests are ignored.
+	waitEquipCooldown()
+	CombatService.onEquipRequest(killer, nil) -- hide
+	check(not WeaponService.isEquipped(killer, "Knife"), "R1: first toggle request works")
+	CombatService.onEquipRequest(killer, nil) -- within cooldown -> ignored
+	check(not WeaponService.isEquipped(killer, "Knife"), "R1: equip spam within the cooldown is ignored")
+	CombatService.onEquipRequest(killer, "Knife")
+	CombatService.onEquipRequest(killer, {})
+	check(not WeaponService.isEquipped(killer, "Knife"), "R1: invalid equip payloads are ignored")
+	waitEquipCooldown()
+	CombatService.onEquipRequest(killer, nil)
+	check(WeaponService.isEquipped(killer, "Knife"), "R1: Killer is equipped again after the cooldown")
+
+	-- Innocents cannot equip weapons or fake a role.
+	CombatService.onEquipRequest(innocent, nil)
+	check(
+		countTools(innocent) == 0
+			and not WeaponService.hasWeapon(innocent, "Knife")
+			and not WeaponService.hasWeapon(innocent, "Gun")
+			and not WeaponService.isEquipped(innocent),
+		"R1: Innocent cannot equip any weapon"
+	)
+	check(RoleService.getRole(innocent) == Types.Role.Innocent, "R1: Innocent cannot fake a role through equip")
+
 	-- Innocent cannot attack.
 	teleport(innocent, 0, -8)
 	teleport(killer, 0, -5)
@@ -478,6 +554,18 @@ local function runTest()
 	check(not RoundService.isAlive(innocent), "R1: Killer knife eliminates the Innocent in range")
 	check(RoundService.getAliveCount() == 2, "R1: 2 players alive after the stab")
 	check(RoundService.getState() == Types.State.Round, "R1: round continues after the first kill")
+
+	-- Dead players cannot equip or attack.
+	CombatService.onEquipRequest(innocent, nil)
+	CombatService.onAttackRequest(innocent, getRootPosition(killer))
+	check(
+		countTools(innocent) == 0
+			and not WeaponService.hasWeapon(innocent, "Knife")
+			and not WeaponService.hasWeapon(innocent, "Gun")
+			and not WeaponService.isEquipped(innocent),
+		"R1: dead player cannot equip a weapon"
+	)
+	check(RoundService.getAliveCount() == 2, "R1: dead player cannot attack")
 
 	-- Knife cooldown: an immediate second stab must not land. Move to the open
 	-- corridor so the dead body does not push the fighters around.
@@ -517,6 +605,16 @@ local function runTest()
 	end, 5, "R1 return to lobby")
 	assertInLobby(everyone, "R1 PostRound")
 	check(RoleService.getKiller() == nil, "R1: roles are cleared in PostRound")
+	check(
+		not WeaponService.hasWeapon(killer, "Knife") and not WeaponService.isEquipped(killer, "Knife"),
+		"R1: Killer weapon state is cleared in PostRound"
+	)
+	check(
+		not WeaponService.hasWeapon(sheriff, "Gun") and not WeaponService.isEquipped(sheriff, "Gun"),
+		"R1: Sheriff weapon state is cleared in PostRound"
+	)
+	CombatService.onEquipRequest(killer, nil)
+	check(countTools(killer) == 0 and not WeaponService.hasWeapon(killer, "Knife"), "R1 PostRound: equip requests are ignored after the round ends")
 	check(innocentRound1Character.Parent == nil, "R1: the dead body from round 1 is gone after PostRound")
 	-- Keep the result banner on screen for the watcher, then move on.
 	task.wait(20)
@@ -530,11 +628,43 @@ local function runTest()
 	innocent = roles.innocent[1]
 	check(RoundService.getAliveCount() == 3, "R2: all 3 players are alive again")
 	check(WeaponService.getAmmo(sheriff) == Config.Weapons.Gun.Ammo, "R2: Sheriff has full ammo again")
+	check(WeaponService.isEquipped(sheriff, "Gun"), "R2: Sheriff starts with the Gun equipped")
+	check(WeaponService.isEquipped(killer, "Knife"), "R2: Killer starts with the Knife equipped again in the new round")
+	check(countTools(sheriff) == 1 and countTools(killer) == 1, "R2: weapons are back at round start (state reset works)")
+	check(sheriff.Character:FindFirstChild("Gun") ~= nil, "R2: equipped Gun is in the Sheriff character (visible to all clients)")
 
-	-- Put everyone far apart, then let the Sheriff miss once on purpose.
+	-- Put everyone far apart, then let the Sheriff holster the Gun and try to shoot.
 	teleport(sheriff, 0, -6)
 	teleport(killer, 38, -42)
 	teleport(innocent, -40, 42)
+
+	-- Sheriff holsters the Gun and cannot shoot.
+	CombatService.onEquipRequest(sheriff, nil)
+	check(WeaponService.hasWeapon(sheriff, "Gun"), "R2: holstered Sheriff still owns the Gun")
+	check(not WeaponService.isEquipped(sheriff, "Gun"), "R2: Sheriff can holster the Gun")
+	check(countTools(sheriff) == 0, "R2: holstered Gun is not in the Sheriff's hand or backpack")
+	check(sheriff.Character:FindFirstChild("Gun") == nil, "R2: holstered Gun is removed from the Sheriff character (hidden from other clients)")
+	check(
+		sheriff.Character:GetAttribute(WeaponService.ATTR_EQUIPPED) == false,
+		"R2: replicated weapon visibility state is false for the holstered Gun"
+	)
+	check(RoleService.getRole(sheriff) == Types.Role.Sheriff, "R2: holstering the Gun does not change the Sheriff role")
+	CombatService.onAttackRequest(sheriff, Vector3.new(0, 4, -20))
+	task.wait(0.25)
+	check(WeaponService.getAmmo(sheriff) == Config.Weapons.Gun.Ammo, "R2: holstered Sheriff cannot shoot (ammo unchanged)")
+	check(RoundService.getAliveCount() == 3, "R2: holstered Sheriff cannot hurt anyone")
+
+	-- Re-equipping restores shooting.
+	waitEquipCooldown()
+	CombatService.onEquipRequest(sheriff, nil)
+	check(WeaponService.isEquipped(sheriff, "Gun"), "R2: Sheriff can re-equip the Gun")
+	check(countTools(sheriff) == 1 and sheriff.Character:FindFirstChild("Gun") ~= nil, "R2: re-equipped Gun is back on the Sheriff")
+	check(
+		sheriff.Character:GetAttribute(WeaponService.ATTR_EQUIPPED) == true,
+		"R2: replicated weapon visibility state is true after re-equipping the Gun"
+	)
+
+	-- Let the Sheriff miss once on purpose.
 	CombatService.onAttackRequest(sheriff, Vector3.new(0, 4, -20))
 	task.wait(0.25)
 	check(WeaponService.getAmmo(sheriff) == Config.Weapons.Gun.Ammo - 1, "R2: a missed shot uses one bullet")
@@ -591,6 +721,18 @@ local function runTest()
 	check(result3 ~= nil and result3.winner == Types.Winner.Innocents, "R3: Innocents win when the round timer runs out")
 	check(string.find(result3.reason, "Time ran out", 1, true) ~= nil, "R3: result reason mentions time ran out")
 	check(result3.killerName == killer.DisplayName, "R3: result names the Killer on timeout")
+	check(
+		not WeaponService.hasWeapon(killer, "Knife") and not WeaponService.isEquipped(killer, "Knife"),
+		"R3: Killer weapon state is cleared after the round ends"
+	)
+	check(
+		not WeaponService.hasWeapon(sheriff, "Gun") and not WeaponService.isEquipped(sheriff, "Gun"),
+		"R3: Sheriff weapon state is cleared after the round ends"
+	)
+	check(
+		countTools(killer) == 0 and countTools(sheriff) == 0 and countTools(innocent) == 0,
+		"R3: no weapons remain after the round ends"
+	)
 
 	-- ================= ROUND 4: visual checks (death overlay + result banner) =================
 	-- The focused client is the Innocent. It dies first, the round keeps going,
@@ -661,6 +803,7 @@ local function runTest()
 	check(#Players:GetPlayers() == 2, "R5: the Sheriff is gone from the game")
 	check(RoleService.getRole(innocent) == Types.Role.Sheriff, "R5: a living Innocent is promoted to Sheriff")
 	check(WeaponService.hasWeapon(innocent, "Gun"), "R5: the new Sheriff gets the Gun")
+	check(WeaponService.isEquipped(innocent, "Gun"), "R5: the new Sheriff has the Gun equipped")
 	check(WeaponService.getAmmo(innocent) == Config.Weapons.Gun.Ammo, "R5: the new Sheriff starts with full ammo")
 	check(RoundService.getState() == Types.State.Round, "R5: the round continues after the Sheriff leaves")
 	check(RoundService.isAlive(killer), "R5: the Killer is still alive")

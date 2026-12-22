@@ -19,7 +19,7 @@ end
 
 ensure(ReplicatedStorage, "PM_Shared", "Folder")
 local remotes = ensure(ReplicatedStorage, "PM_Remotes", "Folder")
-for _, name in ipairs({ "StateUpdate", "RequestState", "Notify", "Attack", "CombatFeedback" }) do
+for _, name in ipairs({ "StateUpdate", "RequestState", "Notify", "Attack", "Equip", "CombatFeedback" }) do
 	ensure(remotes, name, "RemoteEvent")
 end
 

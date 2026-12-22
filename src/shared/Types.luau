@@ -7,6 +7,12 @@ Types.Role = {
 	Killer = "Killer",
 }
 
+-- Role -> weapon name. Innocents have no weapon.
+Types.RoleWeapon = {
+	Killer = "Knife",
+	Sheriff = "Gun",
+}
+
 Types.State = {
 	Intermission = "Intermission",
 	Round = "Round",

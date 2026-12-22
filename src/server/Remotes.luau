@@ -12,6 +12,9 @@ local Remotes = {
 	Notify = folder:WaitForChild("Notify"),
 	-- Client -> server: attack request with an aim point on the player's plane.
 	Attack = folder:WaitForChild("Attack"),
+	-- Client -> server: toggle equip/unequip of the player's own weapon (Q key).
+	-- Takes no arguments; the server decides if the request is valid.
+	Equip = folder:WaitForChild("Equip"),
 	-- Server -> all clients: visual effect events (tracers, slashes).
 	CombatFeedback = folder:WaitForChild("CombatFeedback"),
 }
