@@ -23,7 +23,7 @@ Automated results go to `tools/mp-out.txt` and `tools/overlay-out.txt` (git-igno
 node tools/quick-check.mjs
 ```
 
-Checks (expected: `PASS: 68 quick checks passed`):
+Checks (expected: `PASS: 72 quick checks passed`):
 
 - every file in the `tools/deploy.mjs` manifest exists,
 - every `src/**/*.luau` file is in the manifest,
@@ -71,7 +71,7 @@ Prerequisite: Roblox Studio is open on `PixelMystery.rbxl` (Edit mode) and a per
 `StudioMCP.exe` proxy is listening on `127.0.0.1:13469` (see "Studio MCP reliability notes").
 
 ```
-node tools/deploy.mjs                 # all 22 scripts
+node tools/deploy.mjs                 # all 24 scripts
 node tools/deploy.mjs WeaponService   # one script (substring of local or Studio path)
 ```
 

@@ -4,6 +4,89 @@ Newest entries are at the top. Each entry says what changed, what was tested, th
 
 ---
 
+## 2026-12-23 (floating island lobby, Phase 4/5) - explorable island in the existing place, gameplay preserved
+
+**Type:** new island environment in the SAME place/world (no new place, no cross-place
+teleport), client renderer + shared layout + Edit builder, lobby-spawn integration, tests and
+screenshots. The match map/rooms and all gameplay systems are unchanged.
+
+### Built
+
+- `src/shared/IslandLayout.luau` (new, deployed to PM_Shared): single source of truth for the
+  island at world origin (0, 300, -850) - tile zones (priority-ordered), collision slabs,
+  steps, perimeter blockers, water/waterfall rects, ~110 explicit prop placements and seeded
+  scatter (deterministic, shared by builder and renderer). Geography follows
+  `assets/reference/lobby_concept.jpg`: central round plaza + fountain + arches + notice
+  board + purple tree; north-west pond terrace with great sakura on a mound, weeping cherries,
+  two bridges and a stream; raised north-east plateau with dirt field; southern terrace +
+  stream + bridges; east wooden dock with cranes/crates/barrels/rope fences; cliff faces,
+  hanging vines and a jagged underside ring.
+- `tools/build-island.luau` (new Edit builder): creates `Workspace.PM_Island` from the layout -
+  29 walkable slabs, 11 stone steps, 23 invisible perimeter/cliff blockers, 47 prop colliders,
+  plaza LobbySpawn, gentle fog (140-650). Re-running replaces PM_Island; PM_Map untouched.
+  The place was saved to `PixelMystery.rbxl`, and the builder is committed so the island can
+  be rebuilt on any machine (deploy `src/` first, then run the builder in Edit).
+- `src/client/PixelIslandController.luau` (new, wired in ClientMain): client-only renderer.
+  1,138 isometric ground-tile parts (linked sprites, SurfaceGui, per-row Y painter order),
+  194 prop billboards (AlwaysOnTop=false) using the uploaded `PixelWorldAssets.Sprites` IDs
+  at 0.16 studs/px, 5 procedural water planes + 3 scrolling waterfalls + foam (no water
+  sprites exist yet), 27 drifting procedural clouds and distant floating rocks. Missing
+  sprites in the deployed map/module are skipped and counted (0 missing at runtime).
+- `CharacterService.getLobbyCFrame` now prefers `PM_Island/LobbySpawn` (old PM_Map lobby is
+  the fallback) and preserves spawn facing; a server fall-rescue in `setupCharacter` returns
+  any island character that somehow falls below the island (near-island XZ only, arena-safe)
+  to the lobby spawn. Round flow is otherwise untouched: Intermission/PostRound/spectators
+  spawn on the island; RoleReveal teleports participants to the unchanged match arena.
+- `tools/deploy.mjs`: manifest 22 -> 24 scripts (IslandLayout, PixelIslandController).
+  `RunTest`: lobby assertions now measure distance to the active lobby spawn (island-aware).
+
+### Tested (actual results)
+
+- Solo Play: players spawn on the island plaza facing the fountain; client build attributes
+  tiles=1138 props=194 waters=5 falls=3 clouds=27 missing=0; zero client script errors.
+  Screenshots inspected: `island-plaza3.jpg`, `island-pond.jpg`, `island-plateau.jpg`,
+  `island-plateauface2.jpg`, `island-dock.jpg`, `island-south2.jpg`, `island-overview.jpg`.
+- Coverage audit (layout grid scan in Edit): **0 interior holes** in the walkable footprint.
+- Walkability: a server bot using `Humanoid:MoveTo` got stuck twice (fountain collider rim;
+  then at the pond terrace) - raycast probes showed no body-height obstacle at the second
+  spot, i.e. a MoveTo pathfinding artifact. Re-tested with real keyboard input (MCP
+  `user_keyboard_input`, WASD at the locked camera): full island route (plaza -> plateau
+  steps -> pond terrace -> sakura mound bridge -> outlet bridge -> east path -> dock steps ->
+  dock -> connector -> south terrace -> south bridge -> spawn) completed **28/30 legs clean**;
+  the 2 failures are harness artifacts (plateau_down measured at the plateau edge before
+  descending - the next leg proves the descent; south_west overshoot into a bush collider).
+  One real bug found and fixed by this test: the dock-west blocker spanned the connector
+  opening; the connector junction was widened (slab z to 50, blockers moved) and re-walked.
+- Full regression `PM_Prototype` (3 clients): **PASS: 258 checks** with the island as lobby
+  (first run failed 0-check timeout on one remaining hardcoded old-lobby assert at line 477;
+  fixed all remaining `Z > 64` checks to island-aware `inLobby()` and re-ran green).
+  `validate` OK; quick-check **PASS: 72** (2 new deployed files).
+- PreloadAsync investigation (carried over): in fresh Play sessions the uploaded images again
+  render visibly as ImageLabels/billboards everywhere on the island, while
+  `ContentProvider:PreloadAsync` had reported Failure for all 64 back at link time. The
+  sprites demonstrably load and render in our ImageLabel use; the preload status remains
+  unexplained and is recorded here rather than hidden.
+
+### Known limits / missing artwork (unchanged `assets/MISSING_ASSETS.md` list)
+
+- Water tiles, waterfall strips, fountain water frames, boats (sailboat/rowboat), well,
+  island underside sprite, cloud-sea tile, dirt-plain tile, plaza mosaic, sakura sapling,
+  bamboo, lantern glow: still no sprites. Water/waterfalls/clouds are procedural effects in
+  the island style; boats and the well are omitted (dock ends in mooring posts/rope fence).
+  Adding any of these later only needs the normal pipeline (scan/approve/process/upload/link)
+  plus pointing the layout entry at the new id - no geometry rebuild logic changes.
+- Island outline is rectilinear (rect/cylinder slabs + cliff billboards soften the rim)
+  rather than the concept's organic silhouette; the south bridge deck/steps render bright.
+- Dead-player overview camera still points at the match arena (pre-existing behaviour).
+
+### Open issues / next
+
+- Optional polish: generate the missing water/boat/well artwork (`assets/MISSING_ASSETS.md`
+  prompts), widen/soften slab colours, organic rim tiles. Gameplay next steps remain weapon
+  skins / character art per PROJECT_STATUS.
+
+---
+
 ## 2026-12-22 (lobby island artwork, upload + link + deploy) - all 64 4x copies uploaded, linked and visually verified
 
 **Type:** Roblox upload + asset linking + Studio deploy of the mapping module + targeted visual

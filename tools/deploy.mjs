@@ -7,6 +7,7 @@ import { callTool, executeLuau, resolveStudioId, sleep } from "./mcp-client.mjs"
 const MANIFEST = [
   { local: "src/shared/Config.luau", path: "game.ReplicatedStorage.PM_Shared.Config", className: "ModuleScript" },
   { local: "src/shared/Types.luau", path: "game.ReplicatedStorage.PM_Shared.Types", className: "ModuleScript" },
+  { local: "src/shared/IslandLayout.luau", path: "game.ReplicatedStorage.PM_Shared.IslandLayout", className: "ModuleScript" },
   { local: "src/server/Remotes.luau", path: "game.ServerScriptService.PM_Server.Remotes", className: "ModuleScript" },
   { local: "src/server/CharacterService.luau", path: "game.ServerScriptService.PM_Server.CharacterService", className: "ModuleScript" },
   { local: "src/server/RoleService.luau", path: "game.ServerScriptService.PM_Server.RoleService", className: "ModuleScript" },
@@ -26,6 +27,7 @@ const MANIFEST = [
   { local: "src/client/PixelWorldAssets.luau", path: "game.StarterPlayer.StarterPlayerScripts.PM_Client.PixelWorldAssets", className: "ModuleScript" },
   { local: "src/client/PixelWorldArt.luau", path: "game.StarterPlayer.StarterPlayerScripts.PM_Client.PixelWorldArt", className: "ModuleScript" },
   { local: "src/client/PixelWorldController.luau", path: "game.StarterPlayer.StarterPlayerScripts.PM_Client.PixelWorldController", className: "ModuleScript" },
+  { local: "src/client/PixelIslandController.luau", path: "game.StarterPlayer.StarterPlayerScripts.PM_Client.PixelIslandController", className: "ModuleScript" },
   { local: "src/tests/RunTest.server.luau", path: "game.ServerScriptService.PM_Tests.RunTest", className: "Script" },
 ];
 

@@ -51,6 +51,7 @@ local RoundService = require(game.ServerScriptService.PM_Server.RoundService)
 local RoleService = require(game.ServerScriptService.PM_Server.RoleService)
 local WeaponService = require(game.ServerScriptService.PM_Server.WeaponService)
 local CombatService = require(game.ServerScriptService.PM_Server.CombatService)
+local CharacterService = require(game.ServerScriptService.PM_Server.CharacterService)
 local Remotes = require(game.ServerScriptService.PM_Server.Remotes)
 
 local randomAssign = RoleService.assign
@@ -394,12 +395,23 @@ local function waitEquipCooldown()
 	task.wait(Config.EquipCooldown + 0.05)
 end
 
+-- The lobby is the floating island (PM_Island LobbySpawn; the old PM_Map
+-- lobby is the fallback). "In the lobby" means near the active lobby spawn,
+-- wherever that is.
+local function inLobby(position)
+	if position == nil then
+		return false
+	end
+	local lobbyPos = CharacterService.getLobbyCFrame().Position
+	return (position - lobbyPos).Magnitude < 45
+end
+
 local function assertInLobby(players, label)
 	for _, player in ipairs(players) do
 		local character = player.Character
 		local position = getRootPosition(player)
 		check(character ~= nil and position ~= nil, label .. ": " .. player.Name .. " has a character")
-		check(position.Z > 64 and math.abs(position.X) < 26, label .. ": " .. player.Name .. " is in the lobby")
+		check(inLobby(position), label .. ": " .. player.Name .. " is in the lobby")
 		check(countTools(player) == 0, label .. ": " .. player.Name .. " has no weapons")
 	end
 end
@@ -462,7 +474,7 @@ local function runTest()
 		end, 20, player.Name .. " to spawn in the lobby")
 		waitFor(function()
 			local pos = getRootPosition(player)
-			return pos ~= nil and pos.Z > 64 and math.abs(pos.X) < 26
+			return inLobby(pos)
 		end, 10, player.Name .. " to be placed in the lobby")
 	end
 	check(RoundService.getState() == Types.State.Intermission, "players start in the Intermission state")
@@ -813,7 +825,7 @@ local function runTest()
 	waitFor(function()
 		for _, player in ipairs(everyone) do
 			local pos = getRootPosition(player)
-			if not pos or pos.Z <= 64 then
+			if not inLobby(pos) then
 				return false
 			end
 		end
@@ -941,7 +953,7 @@ local function runTest()
 	waitFor(function()
 		for _, player in ipairs(Players:GetPlayers()) do
 			local pos = getRootPosition(player)
-			if not pos or pos.Z <= 64 then
+			if not inLobby(pos) then
 				return false
 			end
 		end
@@ -1084,7 +1096,7 @@ local function runTest()
 		end
 		for _, player in ipairs(current) do
 			local pos = getRootPosition(player)
-			if not pos or pos.Z <= 64 then
+			if not inLobby(pos) then
 				return false
 			end
 		end
@@ -1157,10 +1169,10 @@ local function runTest()
 		end, 10, "joining player to spawn in the lobby")
 		waitFor(function()
 			local pos = getRootPosition(bot)
-			return pos ~= nil and pos.Z > 64
+			return inLobby(pos)
 		end, 5, "joining player to wait in the lobby")
 		local botPos = getRootPosition(bot)
-		check(botPos ~= nil and botPos.Z > 64, "R7: the joining player waits in the lobby")
+		check(inLobby(botPos), "R7: the joining player waits in the lobby")
 		check(RoleService.getRole(bot) == nil, "R7: the joining player has no role in the running round")
 		check(not RoundService.isParticipating(bot) and not RoundService.isAlive(bot), "R7: the joining player is a spectator")
 		local botSnap = RoundService.getSnapshotFor(bot)
@@ -1225,9 +1237,9 @@ local function runTest()
 	local remaining = Players:GetPlayers()[1]
 	waitFor(function()
 		local pos = getRootPosition(remaining)
-		return pos ~= nil and pos.Z > 64
+		return inLobby(pos)
 	end, 8, "R8 remaining player to return to the lobby")
-	check(getRootPosition(remaining).Z > 64 and countTools(remaining) == 0, "R8: the remaining player is back in the lobby with no weapons")
+	check(inLobby(getRootPosition(remaining)) and countTools(remaining) == 0, "R8: the remaining player is back in the lobby with no weapons")
 
 	-- The server output must not contain script errors from this test run.
 	local LogService = game:GetService("LogService")

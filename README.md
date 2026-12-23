@@ -33,6 +33,16 @@ The game is server-authoritative. A working playable round comes before cosmetic
 | Round | 120 s | The round timer starts and weapons are distributed (Killer: Knife, Sheriff: Gun) **hidden and unequipped**. Press **Q** to equip. |
 | PostRound | 6 s | Result banner is shown. Everyone returns to the lobby, weapons and roles are cleared. |
 
+Floating lobby island: players spawn on `PM_Island` at (0, 300, -850) in the SAME place -
+a permanent explorable lobby (plaza/fountain, pond + great sakura terrace, raised plateau,
+southern terrace, wooden dock, cliff underside, cloud sea) rendered client-side by
+`PixelIslandController` from the linked `PixelWorldAssets.Sprites` at 0.16 studs/px, with
+collision geometry built by `tools/build-island.luau` from the shared
+`src/shared/IslandLayout.luau`. The match arena stays at the origin, unchanged; rounds
+teleport players between the island and the arena (no cross-place teleport). The old
+PM_Map lobby room is kept as a fallback if PM_Island is absent. To rebuild the island on a
+new machine: deploy `src/`, then run `node tools/luau.mjs tools/build-island.luau Edit`.
+
 Win conditions (checked on the server):
 
 - **Innocents win** when the Killer is eliminated, when the Killer leaves mid-round, or when time runs out.

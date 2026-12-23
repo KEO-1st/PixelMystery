@@ -9,6 +9,7 @@ local EffectsController = require(script.Parent.EffectsController)
 local PixelCharacterController = require(script.Parent.PixelCharacterController)
 local HotbarController = require(script.Parent.HotbarController)
 local PixelWorldController = require(script.Parent.PixelWorldController)
+local PixelIslandController = require(script.Parent.PixelIslandController)
 
 local snapshot = nil
 
@@ -18,6 +19,7 @@ EffectsController.init(Remotes)
 HotbarController.init()
 PixelCharacterController.init()
 PixelWorldController.init()
+PixelIslandController.init()
 InputController.init(Remotes, function()
 	return snapshot
 end)

@@ -1,6 +1,7 @@
 -- CharacterService: spawns, places and configures player characters.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("PM_Shared"):WaitForChild("Config"))
+local IslandLayout = require(ReplicatedStorage:WaitForChild("PM_Shared"):WaitForChild("IslandLayout"))
 
 local CharacterService = {}
 
@@ -9,10 +10,16 @@ local function getMapRoot()
 end
 
 function CharacterService.getLobbyCFrame()
-	local map = getMapRoot()
-	local lobbySpawn = map and map:FindFirstChild("LobbySpawn", true)
+	-- The floating island (PM_Island) is the permanent lobby. The old lobby
+	-- room in PM_Map remains as a fallback when the island is not built.
+	local island = workspace:FindFirstChild("PM_Island")
+	local lobbySpawn = island and island:FindFirstChild("LobbySpawn", true)
+	if not (lobbySpawn and lobbySpawn:IsA("BasePart")) then
+		local map = getMapRoot()
+		lobbySpawn = map and map:FindFirstChild("LobbySpawn", true)
+	end
 	if lobbySpawn and lobbySpawn:IsA("BasePart") then
-		return CFrame.new(lobbySpawn.Position + Vector3.new(0, 3.5, 0))
+		return lobbySpawn.CFrame + Vector3.new(0, 3.5, 0)
 	end
 	return CFrame.new(0, 4, 76)
 end
@@ -45,6 +52,22 @@ function CharacterService.setupCharacter(player, character)
 	humanoid.JumpHeight = 0
 	humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
 	humanoid:SetStateEnabled(Enum.HumanoidStateType.Climbing, false)
+	-- Island fall rescue: if a character ever slips off the floating island
+	-- (perimeter blockers should prevent this), return them to the lobby
+	-- spawn instead of falling forever. The horizontal distance check keeps
+	-- this from ever touching players in the match arena far below/south.
+	task.spawn(function()
+		while character.Parent and humanoid.Parent and humanoid.Health > 0 do
+			task.wait(0.5)
+			local root = character:FindFirstChild("HumanoidRootPart")
+			if root then
+				local rel = root.Position - IslandLayout.ORIGIN
+				if rel.Y < -30 and (rel.X * rel.X + rel.Z * rel.Z) < 260 * 260 then
+					CharacterService.teleport(player, CharacterService.getLobbyCFrame())
+				end
+			end
+		end
+	end)
 end
 
 function CharacterService.handleCharacterAdded(player, character)

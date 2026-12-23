@@ -1,10 +1,35 @@
 # PixelMystery - Project Status
 
-Last updated: 2026-12-22 (island artwork quality integration approved)
+Last updated: 2026-12-23 (floating island lobby built)
 
 ## Current state
 
-- **ISLAND ARTWORK UPLOADED + LINKED + DEPLOYED (2026-12-22)**: all 64 processed 4x copies were
+- **FLOATING ISLAND LOBBY BUILT IN THE EXISTING PLACE (2026-12-23)**: Phase 4/5 implemented in
+  the same Roblox place/world (no new place, no teleportation). The island sits at
+  (0, 300, -850), ~720 studs north of and 300 above the unchanged match map; gentle fog
+  (140-650) separates the areas. `Workspace.PM_Island` (built by `tools/build-island.luau` from
+  the shared `src/shared/IslandLayout.luau`: 29 walkable slabs, 11 stone steps, 23 perimeter
+  blockers, 47 prop colliders, plaza LobbySpawn) provides collision; the client renderer
+  `src/client/PixelIslandController.luau` draws 1,138 iso ground tiles, 194 prop billboards
+  (all 64 linked sprites used: plaza/fountain/arches, pond with great sakura + bridges,
+  plateau, dock with cranes/crates/rope fences, southern terrace, cliff faces/underside),
+  5 procedural water planes, 3 scrolling waterfalls and 27 drifting clouds at 0.16 studs/px.
+  Players join/spawn on the island, wait there in Intermission/PostRound and as spectators;
+  rounds teleport them to the unchanged match map via the existing RoundService flow
+  (`CharacterService.getLobbyCFrame` prefers PM_Island, old PM_Map lobby is the fallback; a
+  server fall-rescue returns anyone who slips off the island to the lobby spawn). Match map,
+  role rooms, roles/roulette/preparation/weapons/Q/combat/win conditions are unchanged.
+  Tests: solo Play spawn/render verified by screenshots (plaza, pond, plateau, dock, south
+  terrace, whole-island overview in `tools/captures/island-*.jpg`); keyboard walk test
+  (real WASD via MCP) traversed the full island route 28/30 legs clean (2 harness artifacts;
+  one real connector blocker bug found and fixed); coverage audit 0 interior holes; full
+  3-client regression **PASS: 258 checks** with island-lobby assertions. Place saved to
+  `PixelMystery.rbxl`. Known limits: island outline is rectilinear (concept is organic);
+  boats/well/water tiles/waterfall sprites do not exist yet (procedural water/falls used,
+  see `assets/MISSING_ASSETS.md`); `PreloadAsync` still reports Failure for the uploaded
+  images in a fresh session although they render visibly as ImageLabels (see DEVLOG).
+- **ISLAND ARTWORK UPLOADED + LINKED + DEPLOYED (2026-12-22; superseded by the island entry
+  above)**: all 64 processed 4x copies were
   uploaded to Roblox (Studio Assistant `upload_image` via a local http server over
   `assets/processed/roblox/`; **64/64 succeeded, 0 failures**, IDs recorded in
   `assets/manifest.json`). Every asset is linked (`link`), so the generated
@@ -15,8 +40,8 @@ Last updated: 2026-12-22 (island artwork quality integration approved)
   foliage/structures) rendered correctly as in-game `ImageLabel`s (screenshots
   `tools/captures/upload-check.jpg`, `upload-check2.jpg`). Note: `ContentProvider:PreloadAsync`
   reported `Failure` for all 64 in that same session even though the images visibly render —
-  visual rendering is the evidence for our ImageLabel use. The game does not render island
-  sprites in the world yet (that is Phase 4/5, not started); no map/gameplay change and the
+  visual rendering is the evidence for our ImageLabel use. (Island world rendering was then
+  built in the entry above.) No map/gameplay change and the
   place file was not saved or published.
 - **ISLAND ARTWORK APPROVED + PROCESSED (2026-12-22)**: the user approved all 64 extracted
   lobby assets (including imperfect ones). All 64 were moved to `assets/approved/` and processed
@@ -259,9 +284,10 @@ Testing and tooling:
       the placeholder Tools later, but those sprites do not exist yet.
 - [ ] Final pixel-art characters, tiles, map art and the Alabaster Dawn-style visual pass. Only one
       code-generated prototype character exists; the Gun sprite on a remote player, attack/death
-      animations and rooms other than plaza + lobby are not done. The 64 lobby island assets are
-      approved, processed, uploaded and linked (see Current state) but are not rendered in the
-      world by game code yet (Phase 4/5); Plaza/Lobby tiles and props still use placeholders.
+      animations and rooms other than plaza + lobby are not done. The floating island lobby is
+      built and rendered from the 64 linked sprites (see Current state); boats, well, water-tile
+      sprites and a few concept details still need new artwork (`assets/MISSING_ASSETS.md`), and
+      the match-map rooms other than plaza/lobby still use placeholder blocks.
 - [ ] Sounds and new animations.
 - [ ] Cosmetics, shop, crates, monetization (intentionally deferred).
 - [ ] Joining cross-server, or a lobby for more than 3 players tested at scale.
